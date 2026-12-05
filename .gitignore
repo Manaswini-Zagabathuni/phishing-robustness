@@ -1,0 +1,21 @@
+# This folder is not a Git repository yet. This file defines what WILL be
+# ignored once version control is initialized. Documentation, schemas, configs,
+# and code stay tracked; raw datasets and generated outputs do not.
+
+# --- Raw datasets (keep data/README.md tracked) ---
+data/*
+!data/README.md
+
+# --- Generated outputs (keep results/README.md tracked) ---
+results/*
+!results/README.md
+
+# --- Python environments & caches ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# --- OS / editor cruft ---
+.DS_Store

@@ -1,0 +1,10 @@
+# Planned Stage 1 dependencies. NOT installed or run yet.
+# Stage 1 uses only local-file I/O and the Python standard library for URL
+# parsing (urllib.parse) to stay strictly offline — no dependency here fetches
+# anything over the network at import or run time.
+#
+# Versions are pinned for reproducibility; adjust to your Python if needed.
+
+numpy==2.1.3
+pandas==2.2.3
+PyYAML==6.0.2

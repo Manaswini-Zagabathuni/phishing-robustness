@@ -1,0 +1,25 @@
+# Stage 1 configuration (example). Values here are placeholders; nothing reads
+# this file yet. Point `data_path` at a local, authorized dataset.
+
+stage: stage1
+
+data:
+  # Local file of labeled URL strings. URLs are inert text and are never fetched.
+  data_path: data/urls.csv
+  url_column: url
+  label_column: label
+
+split:
+  test_size: 0.2
+  seed: 42
+
+features:
+  # Lexical/structural features computed from the URL string only (no network).
+  url_length: true
+  num_dots: true
+  num_digits: true
+  num_special_chars: true
+  has_ip_literal_host: true
+
+output:
+  results_dir: results
