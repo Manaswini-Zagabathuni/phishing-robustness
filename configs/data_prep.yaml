@@ -1,0 +1,64 @@
+# Stage 2 data-preparation plan — PROPOSED PARAMETERS ONLY.
+#
+# NO CODE READS THIS FILE YET. It records the intended configuration described
+# in ../docs/stage2-data-plan.md for review. Values are proposals, not settled
+# decisions, and nothing here downloads data, accesses URLs, or runs.
+
+milestone: stage2-planning            # planning milestone, not a roadmap stage
+
+input:
+  # Local, authorized dataset (pending confirmation it suits the course).
+  data_path: data/urls.csv            # placeholder path; file not present/committed
+  url_column: url
+  label_column: label
+
+label_convention:
+  # Project-wide convention: 1 = phishing, 0 = benign/legitimate.
+  phishing: 1
+  benign: 0
+  # Sources using the opposite polarity are re-mapped on ingest and the
+  # re-mapping is recorded (e.g. PhiUSIIL documents 1 = legitimate).
+  remap_sources_with_inverted_labels: true
+
+validation:
+  require_scheme: true
+  require_host: true
+  lowercase_scheme_and_host: true
+  preserve_path_case: true
+  drop_malformed: true                # dropped rows are counted and reported
+
+deduplication:
+  exact_normalized_url: true
+  collapse_scheme_http_https: true
+  collapse_trailing_slash: true
+  collapse_leading_www: true
+  near_duplicate_collapse: false       # OPEN DECISION (may be too aggressive)
+
+registered_domain:
+  method: public_suffix_list
+  psl_snapshot_path: data/psl/public_suffix_list.dat   # vendored, not committed
+  psl_snapshot_id: UNRESOLVED          # pin and record a dated snapshot
+  ip_literal_policy: group_by_ip       # OPEN DECISION: group_by_ip | exclude
+
+split:
+  # Targets that are APPROACHED, not guaranteed (whole domains are atomic).
+  method: deterministic_group_balance_aware
+  ratios: {train: 0.70, validation: 0.15, test: 0.15}
+  class_balance_target: match_global   # approach the global phishing/benign ratio
+  seed: 42
+  group_order: hmac_seed_domain        # deterministic, seed-derived ordering
+  size_tolerance: 0.02                 # OPEN DECISION: allowed overfill fraction
+  report_deviations: true              # achieved vs. target size and class ratios
+
+leakage_checks:
+  assert_domain_disjoint: true         # HARD: empty cross-split domain intersection
+  assert_no_exact_url_overlap: true    # HARD
+  report_host_overlap: true            # diagnostic only
+  report_near_duplicate_overlap: true  # diagnostic only
+
+output:
+  # Raw data and URL-bearing artifacts stay out of Git; only the recipe and
+  # summary statistics are tracked. See ../.gitignore and ../data/README.md.
+  results_dir: results
+  write_split_manifests: true
+  commit_split_manifests: false        # manifests embed URLs -> never committed
