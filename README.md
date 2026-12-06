@@ -3,7 +3,7 @@
 A course project to evaluate the **robustness of machine-learning phishing-URL
 detectors**. The work is strictly **offline and defensive**: it studies how a
 classifier's predictions change under small, string-level perturbations of a
-URL, so that weaknesses can be understood and documented — not exploited.
+URL, so that weaknesses can be understood and documented - not exploited.
 
 > **Status:** The authorized dataset (PhiUSIIL, UCI #967, CC BY 4.0) has been
 > **prepared** — ingestion, validation, label mapping, deduplication, and
