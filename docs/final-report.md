@@ -29,8 +29,8 @@ generate attacks or target live services.
 
 Every URL is treated as an **inert string**. The code never visits, fetches,
 resolves (DNS), or executes any URL or page, and it builds no URL-evasion or
-attack tooling. These constraints are stated in
-[`ethics-and-scope.md`](ethics-and-scope.md) and enforced throughout the code
+attack tooling. These constraints are detailed in §10 and in
+[`ethics-and-scope.md`](ethics-and-scope.md), and are enforced throughout the code
 (standard-library URL parsing only; no network imports in the core modules).
 
 ## 2. Research questions
@@ -48,7 +48,7 @@ attack tooling. These constraints are stated in
 RQ1 and RQ2 are answered empirically below. RQ3 is answered at the level of
 **implemented, tested-by-construction infrastructure**; the empirical robustness
 question it is designed to answer remains open because no benchmark was
-supplied (see §9, §11).
+supplied (see §9, §12).
 
 ## 3. Literature review
 
@@ -93,7 +93,7 @@ degrade substantially under syntactically valid, cheaply registerable URL
 variants, and that adversarial training offers only limited improvement. Two
 lessons are inherited here: (1) **clean-data accuracy is a weak predictor of
 robustness**, which is why this report refuses to infer robustness from the
-§7 results; and (2) a robustness study needs an explicit, auditable variant
+§8 results; and (2) a robustness study needs an explicit, auditable variant
 set. Crucially, our project **does not** build an attack generator like URLBUG —
 it only *consumes* a benchmark that a user supplies — so it stays on the
 defensive side of that line while using the same evaluation vocabulary
@@ -129,7 +129,7 @@ defensive side of that line while using the same evaluation vocabulary
   publication for the dataset used here (§4).
 - **Goodfellow, Shlens & Szegedy (2015), *Explaining and Harnessing Adversarial
   Examples* (ICLR; arXiv:1412.6572).** Foundational framing of adversarial
-  perturbations; provides the general threat-model vocabulary for §4.5.
+  perturbations; provides the general threat-model vocabulary for §4.
 - **Pierazzi, Pendlebury, Cortellazzi & Cavallaro (2020), *Intriguing Properties
   of Adversarial ML Attacks in the Problem Space* (IEEE S&P).** Distinguishes
   feature-space from problem-space perturbations — relevant because a
@@ -332,7 +332,40 @@ was supplied. Therefore **no robustness metrics exist**, and this project makes
 an authorized benchmark be placed locally (schema in `robustness-eval.md`); the
 models and pipeline are ready.
 
-## 10. Reproducibility
+## 10. Ethics, scope, and responsible use
+
+This is a **defensive, educational** course project. The guardrails below bind
+both the code and anyone running it; they are stated in full in
+[`ethics-and-scope.md`](ethics-and-scope.md) and were applied throughout.
+
+- **Authorization.** Only authorized data is used. The dataset (PhiUSIIL, UCI
+  #967, CC BY 4.0) was **selected by the project owner for this self-directed
+  course project and used under UCI's CC BY 4.0 terms**; **no separate instructor
+  approval is claimed** (provenance and license in
+  [`../data/README.md`](../data/README.md)).
+- **URLs are inert strings.** Every URL is loaded from a local file and
+  manipulated as text only. The code performs **no** network activity on URLs or
+  hosts — no visiting, fetching, DNS resolution, WHOIS, ping, or screenshotting —
+  and **no** rendering or execution of page content.
+- **Own models only.** Any perturbation analysis runs against *our own* models on
+  authorized data. The project does not target, probe, or build techniques to
+  evade deployed or third-party detectors, and it builds **no** URL-variant
+  generator or other attack tooling.
+- **No fabricated results.** Every number in this report is produced by code that
+  was actually run and written to the URL-free results log by that code; none is
+  hand-edited. Where an experiment was not run — robustness (§9) — the report says
+  so and claims nothing.
+- **Out of scope.** Live-site interaction or reconnaissance; generating phishing
+  content or lures; tooling to bypass real anti-phishing products; and collecting
+  or distributing data we are not authorized to handle.
+
+**Rationale.** Understanding a detector's weaknesses is a precondition for
+strengthening defenses. Measuring decision stability under label-preserving,
+string-level changes is a diagnostic; keeping everything offline and model-local
+ensures the work cannot function as, or be repurposed into, an operational attack
+tool.
+
+## 11. Reproducibility
 
 Deterministic throughout: fixed `seed = 42`, pinned dataset and PSL snapshot
 (both recorded by SHA-256), pinned library versions, and config hashes embedded
@@ -353,7 +386,7 @@ Raw data, the PSL snapshot, and all URL-bearing split manifests and model
 artifacts are **git-ignored**; only code, configs, schemas, and URL-free
 summaries are tracked.
 
-## 11. Limitations
+## 12. Limitations
 
 - **Single dataset.** Results come from PhiUSIIL alone; its high separability may
   not transfer to other collections or to live traffic.
@@ -370,7 +403,7 @@ summaries are tracked.
   which both bounds accuracy claims and limits the feature-space an attacker
   would need to perturb.
 
-## 12. Recommendations and future work
+## 13. Recommendations and future work
 
 1. **Supply an authorized clean-vs-variant benchmark** and run the evaluator to
    obtain the first robustness numbers (consistency, flips, score drift,
@@ -386,6 +419,26 @@ summaries are tracked.
    changes robustness, not just clean accuracy.
 6. **Study the defense under perturbation**, since its clean-data neutrality says
    nothing about whether canonicalization closes cosmetic evasion gaps.
+
+## 14. Conclusion
+
+This project delivers a reproducible, strictly offline and defensive pipeline for
+phishing-URL detection, and it sets up — without overclaiming — a robustness
+evaluation. On the authorized PhiUSIIL dataset, under a leakage-controlled,
+**domain-disjoint** protocol, deterministic lexical/structural features with
+logistic-regression and random-forest baselines reach **F1 ≈ 0.99** on clean test
+data (RQ1), and a conservative, identity-preserving normalization step is
+**near-neutral on clean data** (RQ2). These clean-data numbers reflect the strong
+lexical separability of this dataset and are **not** evidence of robustness.
+
+The offline evaluator that would answer RQ3 empirically is **implemented but was
+not run**, because no authorized clean-vs-variant benchmark was supplied;
+consequently this report makes **no robustness or adversarial-robustness claim**.
+The single highest-value next step is to supply such a benchmark and run the
+evaluator to obtain the first robustness measurements. The contribution here is
+therefore methodological and infrastructural: an honest, leakage-controlled
+baseline together with a ready, URL-free, consume-only robustness harness — with a
+clear line drawn between what was measured and what remains open.
 
 ## References
 
