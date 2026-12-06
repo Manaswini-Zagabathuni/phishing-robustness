@@ -22,7 +22,10 @@ URL, so that weaknesses can be understood and documented — not exploited.
 > **no claim of adversarial robustness is made**; the clean-data results say
 > nothing about behavior under perturbation. This project builds **no** URL
 > evasion transformations. The data-prep core modules are covered by unit tests
-> on synthetic fixtures.
+> on synthetic fixtures. A written **final report** and an **oral-presentation
+> outline** are **drafted** ([`docs/final-report.md`](docs/final-report.md),
+> [`docs/presentation-outline.md`](docs/presentation-outline.md)) — not yet
+> submitted or presented.
 
 ## Research goal
 
