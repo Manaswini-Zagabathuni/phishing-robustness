@@ -5,20 +5,24 @@ detectors**. The work is strictly **offline and defensive**: it studies how a
 classifier's predictions change under small, string-level perturbations of a
 URL, so that weaknesses can be understood and documented — not exploited.
 
-> **Status:** Offline **data preparation** and **baseline classifiers** are
-> implemented — ingestion, validation, label mapping, deduplication,
-> deterministic domain-disjoint splitting, deterministic URL-string feature
-> extraction, logistic-regression / random-forest training + evaluation, and a
-> deterministic **defensive URL-normalization** step applied before
-> featurization, and an **offline robustness evaluator** that scores trained
-> models on a user-supplied clean-vs-variant benchmark (it only consumes
-> variants; it never generates them), plus a **local-only prediction API** with
-> Docker packaging. Nothing has been **run on any real dataset** — the candidate
-> dataset, its course authorization, the label mapping, and the PSL snapshot are
-> all still unresolved — so **no models are trained and no experimental results
-> exist**. Robustness perturbations are **not** implemented (and this project
-> builds no URL evasion transformations). The data-prep core modules are covered
-> by unit tests on synthetic fixtures.
+> **Status:** The authorized dataset (PhiUSIIL, UCI #967, CC BY 4.0) has been
+> **prepared** — ingestion, validation, label mapping, deduplication, and
+> deterministic domain-disjoint splitting — into train/validation/test splits on
+> a pinned Public Suffix List snapshot. Deterministic URL-string features, the
+> **baseline classifiers** (logistic regression, random forest), and a
+> deterministic **defensive URL-normalization** step are implemented, and **both
+> the raw baseline and the normalization-defense models have been trained** on
+> the prepared split; **clean-data results exist** (precision, recall, F1,
+> ROC-AUC, false-positive rate, training time, prediction latency) and are
+> written URL-free to the git-ignored `results/` tree. A **local-only prediction
+> API** with Docker packaging is also implemented. The **offline robustness
+> evaluator** is implemented (it only consumes a user-supplied clean-vs-variant
+> benchmark; it never generates variants) but has **not been run**, because **no
+> authorized benchmark is available** — so **robustness results are pending** and
+> **no claim of adversarial robustness is made**; the clean-data results say
+> nothing about behavior under perturbation. This project builds **no** URL
+> evasion transformations. The data-prep core modules are covered by unit tests
+> on synthetic fixtures.
 
 ## Research goal
 
@@ -209,8 +213,15 @@ python -m src.evaluate --benchmark <benchmark.csv> \
 - Writes a **URL-free** `robustness_eval.json` under `results/` (git-ignored) —
   no URLs or sample IDs. See [docs/robustness-eval.md](docs/robustness-eval.md).
 
-> Not run: no benchmark, trained models, or pinned PSL snapshot exist yet, so no
-> evaluation is performed and no results are produced.
+> **No robustness results available.** The evaluator is implemented, and its
+> upstream inputs now exist — the baseline and defense models are trained on the
+> prepared split (`results/<run_id>/`) with a pinned PSL snapshot. But **no
+> authorized robustness benchmark has been supplied** (`data/robustness_benchmark.csv`
+> is absent), so the evaluator has **not** been run and **no robustness metrics
+> exist**. The clean-data training metrics are **not** evidence of robustness to
+> perturbation; no adversarial-robustness claim is made. Supply a local,
+> authorized benchmark (schema in [docs/robustness-eval.md](docs/robustness-eval.md))
+> to produce results.
 
 ## Local demo API (offline)
 

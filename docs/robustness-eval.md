@@ -1,9 +1,15 @@
 # Robustness-Evaluation Stage
 
-**Status: implemented, not run.** No authorized dataset/benchmark, no trained
-model artifacts, and no pinned PSL snapshot exist yet, so nothing has been
-evaluated and **no results are claimed**. This corresponds to the root README
-roadmap's **Stage 4 — metrics & reporting** applied to robustness.
+**Status: implemented; no robustness results available.** The evaluator is
+implemented and its upstream inputs now exist — the dataset is prepared into
+domain-disjoint splits and the baseline and defense models are trained
+(`results/<run_id>/`) on a pinned PSL snapshot. However, **no authorized
+robustness benchmark has been supplied** (`data/robustness_benchmark.csv` is
+absent), so the evaluator has **not** been run and **no robustness metrics exist
+or are claimed**. Clean-data training metrics are **not** evidence of robustness
+to perturbation, and no adversarial-robustness claim is made here. This
+corresponds to the root README roadmap's **Stage 4 — metrics & reporting**
+applied to robustness.
 
 ## What it does
 
@@ -96,8 +102,10 @@ Rules:
 
 ## Remaining decisions
 
-- Benchmark provenance/authorization and the pinned PSL snapshot (still
-  unresolved upstream).
+- **Benchmark provenance/authorization** — the one remaining blocker: a local,
+  authorized clean-vs-variant benchmark at `data/robustness_benchmark.csv` must
+  be supplied before any robustness result can be produced. The dataset splits,
+  trained baseline/defense models, and pinned PSL snapshot are all resolved.
 
 Settled: score-level drift (mean absolute and mean signed phishing-score change)
 is reported alongside class-flip consistency; when labels are absent the
