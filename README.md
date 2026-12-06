@@ -6,8 +6,8 @@ classifier's predictions change under small, string-level perturbations of a
 URL, so that weaknesses can be understood and documented - not exploited.
 
 > **Status:** The authorized dataset (PhiUSIIL, UCI #967, CC BY 4.0) has been
-> **prepared** — ingestion, validation, label mapping, deduplication, and
-> deterministic domain-disjoint splitting — into train/validation/test splits on
+> **prepared** - ingestion, validation, label mapping, deduplication, and
+> deterministic domain-disjoint splitting - into train/validation/test splits on
 > a pinned Public Suffix List snapshot. Deterministic URL-string features, the
 > **baseline classifiers** (logistic regression, random forest), and a
 > deterministic **defensive URL-normalization** step are implemented, and **both
@@ -18,7 +18,7 @@ URL, so that weaknesses can be understood and documented - not exploited.
 > API** with Docker packaging is also implemented. The **offline robustness
 > evaluator** is implemented (it only consumes a user-supplied clean-vs-variant
 > benchmark; it never generates variants) but has **not been run**, because **no
-> authorized benchmark is available** — so **robustness results are pending** and
+> authorized benchmark is available** - so **robustness results are pending** and
 > **no claim of adversarial robustness is made**; the clean-data results say
 > nothing about behavior under perturbation. This project builds **no** URL
 > evasion transformations. The data-prep core modules are covered by unit tests
