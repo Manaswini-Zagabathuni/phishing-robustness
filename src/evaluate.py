@@ -15,19 +15,20 @@ variant sets, the change between them, prediction consistency, and score drift
 (mean absolute and mean signed change in the phishing-class score) between clean
 and variants. When labels are absent it runs in consistency-only mode: label-
 based metrics are marked unavailable while consistency and score drift still
-report. Score changes are model outputs — not proof that a variant preserves the
+report. Score changes are model outputs, not proof that a variant preserves the
 original URL's behavior.
 
-IMPORTANT — this tool only CONSUMES variants that are already in the benchmark
+IMPORTANT, this tool only CONSUMES variants that are already in the benchmark
 file. It NEVER generates, optimizes, or searches for URL variants.
 
 Offline/defensive contract: URLs are inert strings. No DNS, HTTP, browser, or
 website request is ever made. Only URL-free aggregate summaries are written,
 under the git-ignored results dir (no URLs or sample IDs are written out).
 
-NOT run: no authorized dataset/benchmark, no trained model artifacts, and no
-pinned PSL snapshot exist yet, so nothing is processed and no results are
-produced or claimed.
+NOT run: no authorized clean-vs-variant benchmark has been supplied, so the
+evaluator has not been executed and no robustness results are produced or
+claimed. The trained model artifacts and pinned PSL snapshot already exist; only
+the benchmark is missing.
 """
 
 from __future__ import annotations

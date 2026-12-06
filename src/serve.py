@@ -8,10 +8,10 @@ phishing-class score. Standard-library HTTP server only (no web framework).
 Strict contract:
   * The URL is an INERT STRING. It is never resolved, fetched, visited, or
     executed, and the server makes no outbound network request of any kind.
-  * Submitted URL strings are NEVER logged or persisted — request logging omits
+  * Submitted URL strings are NEVER logged or persisted, request logging omits
     the body, and nothing is written to disk.
   * The standalone process ALWAYS binds 127.0.0.1 (loopback). There is no host
-    override — it cannot be made to listen on a non-loopback interface. A single
+    override, it cannot be made to listen on a non-loopback interface. A single
     explicit env var (PHISHING_ROBUSTNESS_IN_CONTAINER=1), set ONLY by the
     Docker image, binds 0.0.0.0 inside the isolated container, which the host
     must publish to 127.0.0.1 only (see docs/demo-api.md).
@@ -70,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "phishing-robustness-local/1"
 
     def log_message(self, fmt, *args):
-        # Log method/path/status only — NEVER the request body (which holds the
+        # Log method/path/status only, NEVER the request body (which holds the
         # URL). POST paths carry no URL, so this leaks nothing submitted.
         sys.stderr.write("%s - %s\n" % (self.command, self.path))
 
@@ -171,7 +171,7 @@ def main(argv=None) -> int:
     })
 
     httpd = ThreadingHTTPServer((bind_host, args.port), Handler)
-    where = (f"0.0.0.0:{args.port} INSIDE CONTAINER — publish to 127.0.0.1 only"
+    where = (f"0.0.0.0:{args.port} INSIDE CONTAINER, publish to 127.0.0.1 only"
              if in_container else f"http://127.0.0.1:{args.port}")
     print(f"Serving on {where}  (model={_STATE['model_name']}, "
           f"normalization={_STATE['apply_norm']}). URLs are inert and not logged.",

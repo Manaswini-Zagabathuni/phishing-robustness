@@ -1,8 +1,10 @@
-# Defense Stage — Defensive URL Normalization
+# Defense Stage, Defensive URL Normalization
 
-**Status: implemented, not run.** No dataset is authorized and no splits exist,
-so normalization has not been applied to any data and **no robustness results
-are claimed**. This is a defensive canonicalizer; it does **not** implement URL
+**Status: implemented and run.** The defense variant was trained on the same
+prepared splits as the baseline; its clean-data effect is near-neutral (saved
+URL-free under the git-ignored results/ tree). **No robustness results are
+claimed**: the robustness evaluator was not run, because no authorized benchmark
+was supplied. This is a defensive canonicalizer; it does **not** implement URL
 evasion/attack transformations.
 
 ## Purpose
@@ -13,8 +15,8 @@ differences. The same policy is applied to train, validation, and test.
 
 ## Baseline vs. defense (comparison design)
 
-- **Primary baseline** (`configs/baseline.yaml`): `normalization.enabled: false`
-  — trains on **raw** URL strings.
+- **Primary baseline** (`configs/baseline.yaml`): `normalization.enabled: false`,
+  so it trains on **raw** URL strings.
 - **Defense variant** (`configs/defense.yaml`): `normalization.enabled: true`
   with the conservative folds below. It is identical to the baseline in seed,
   threshold, models, and model params, and is run on the **same prepared
@@ -26,7 +28,7 @@ the splits are identical for both configs.
 
 The defense is an **experimental** measure. The conservative folds are chosen to
 be label-preserving, but normalization is **not a guarantee that two
-pre-normalization URLs would elicit equivalent behavior from a real server** —
+pre-normalization URLs would elicit equivalent behavior from a real server**,
 it only reduces superficial string variation seen by the model.
 
 ## Conservative folds enabled by `configs/defense.yaml`
@@ -42,8 +44,8 @@ it only reduces superficial string variation seen by the model.
 - Pure string operations (`urllib.parse` + the PSL module's string-only
   `to_idna_ascii`). URLs are never resolved, fetched, or visited; no network.
 - The original string is kept in memory **only** to compare against the
-  normalized form (to count how many strings changed). **No URL — original or
-  normalized — is written to any report or summary.** Reports carry counts only.
+  normalized form (to count how many strings changed). **No URL, original or
+  normalized, is written to any report or summary.** Reports carry counts only.
 - `src/normalize.py` never mutates its input and is deterministic.
 
 ## Policy (`configs/baseline.yaml` → `normalization.policy`)
@@ -75,7 +77,7 @@ Opt-in folds that **may change how a server interprets the URL** (default
 
 The metrics summary records the effective policy and, per split, the row count,
 how many strings **changed** under normalization, and how many hosts were
-**invalid IDNs** (left unchanged, flagged) — counts only, never URLs.
+**invalid IDNs** (left unchanged, flagged), counts only, never URLs.
 
 ## Limitations
 
@@ -87,7 +89,7 @@ how many strings **changed** under normalization, and how many hosts were
 - Percent-decoding and query sorting can alter server-side meaning, which is why
   they are off by default.
 - It is applied equally to all inputs, so it cannot distinguish benign cosmetic
-  variation from deliberately crafted inputs — evaluating that is a later,
+  variation from deliberately crafted inputs, evaluating that is a later,
   separate stage and is out of scope here.
 
 ## Settled
@@ -98,6 +100,7 @@ how many strings **changed** under normalization, and how many hosts were
 - Normalization runs **only in the training pipeline**; **data preparation and
   deduplication keep the original strings**.
 
-## Remaining decisions (upstream, unresolved)
+## Upstream inputs (settled)
 
-- Dataset choice, authorization, label mapping, and the pinned PSL snapshot.
+- Dataset (PhiUSIIL, UCI #967), authorization, label mapping, and the pinned PSL
+  snapshot are all settled; see `../data/README.md` and `configs/data_prep.yaml`.

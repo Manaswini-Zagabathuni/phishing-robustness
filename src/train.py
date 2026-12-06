@@ -4,8 +4,8 @@
 
 By default, model artifacts and the metrics JSON are written back into
 ``--splits-dir``. Pass ``--output-dir`` to write them elsewhere (it must be a
-git-ignored location, e.g. a subdirectory of the run dir) so that two configs —
-for instance the raw baseline and the normalization defense — can be trained on
+git-ignored location, e.g. a subdirectory of the run dir) so that two configs,
+for instance the raw baseline and the normalization defense, can be trained on
 the SAME split without overwriting each other's artifacts or metrics:
 
     python -m src.train --splits-dir results/<run_id> --config configs/defense.yaml \
@@ -21,9 +21,9 @@ Outputs (written under the git-ignored results dir): a **URL-free** metrics JSON
 and fitted model artifacts. Raw URLs are read only to compute features in
 memory; they are NEVER written to any report or artifact.
 
-Nothing is downloaded and no network request is made. This has NOT been run: the
-dataset, authorization, label mapping, and PSL snapshot are unresolved, so no
-prepared splits exist yet and no results are produced or claimed.
+Nothing is downloaded and no network request is made. This has been run on the
+prepared splits; the baseline and defense clean-data metrics are saved URL-free
+under the git-ignored results tree.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def load_split(path: str, url_column: str, label_column: str,
     When normalization is enabled, each URL string is defensively normalized
     before featurization. The ORIGINAL string is kept in memory only long enough
     to compare against the normalized form (to count how many rows changed); no
-    URL — original or normalized — is retained or written anywhere.
+    URL, original or normalized, is retained or written anywhere.
     """
     X, y = [], []
     n = changed = invalid_idn = 0

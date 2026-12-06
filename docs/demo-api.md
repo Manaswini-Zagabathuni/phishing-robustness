@@ -3,20 +3,20 @@
 A minimal, **local-only** HTTP interface that returns a locally-trained model's
 prediction and phishing-class score for a submitted URL **string**.
 
-**Status: implemented, not run.** No model artifact exists yet (no authorized
-dataset / trained model), so there is nothing to serve; the server **fails
-clearly** at startup if the artifact path is missing rather than returning
-placeholder predictions.
+**Status: implemented.** Trained model artifacts now exist under the git-ignored
+results/ tree, but none is bundled in Git or the image, so you supply a local
+artifact path at run time. The server **fails clearly** at startup if the
+artifact path is missing rather than returning placeholder predictions.
 
 ## Contract
 
 - The URL is an **inert string**: never resolved, fetched, visited, or executed.
   The server makes **no outbound network request**.
-- Submitted URL strings are **never logged or persisted** — request logging
+- Submitted URL strings are **never logged or persisted**, request logging
   records only method and path (POST bodies are excluded), and nothing is
   written to disk.
 - The standalone process **always binds 127.0.0.1** (loopback). There is **no
-  host override** — it cannot be made to listen on a non-loopback interface.
+  host override**, it cannot be made to listen on a non-loopback interface.
 - Serves **exactly one** model artifact per process (no multi-model routing).
 - The model artifact is loaded from a **user-supplied local path**, read-only.
 - No dataset or model artifact is bundled in Git or the Docker image.
@@ -29,7 +29,7 @@ python -m src.serve --model /abs/path/to/model.joblib --config configs/baseline.
 # always serves on http://127.0.0.1:8000 (loopback only; no --host option)
 ```
 
-Options are `--model`, `--config`, and `--port` only — there is intentionally no
+Options are `--model`, `--config`, and `--port` only, there is intentionally no
 `--host`/`HOST`, so the standalone server cannot bind a non-loopback address.
 
 Query it (the example host is the non-routable `example.invalid`):
@@ -59,7 +59,7 @@ normalized one) so the serving pipeline matches training.
 
 ## Run with Docker
 
-The image contains only code + configs — never data or artifacts. The model is
+The image contains only code + configs, never data or artifacts. The model is
 **mounted read-only and stays outside the image**, and the port is published to
 the host **loopback only**. Exact commands:
 
@@ -94,10 +94,11 @@ with a bare `-p 8000:8000` (that would bind all host interfaces).
 - Request **size** is capped at 64 KiB; **no rate limiting** is added.
 - The standalone server is **loopback-only** with no host override.
 
-## Unresolved decisions
+## Notes
 
-- Upstream, still unresolved: dataset authorization, label mapping, and the
-  pinned PSL snapshot (so no artifact exists to serve yet).
+- Upstream inputs (dataset authorization, label mapping, pinned PSL snapshot) are
+  settled, and trained artifacts exist under the git-ignored results/ tree. To
+  serve, supply a local artifact path; none is bundled in Git or the image.
 
 > URLs in this document use `example.invalid`, a reserved non-routable name, to
 > avoid implying any real site.

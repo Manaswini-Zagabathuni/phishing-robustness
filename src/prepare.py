@@ -16,10 +16,10 @@ What it does, entirely offline (no network/DNS/HTTP/browser, ever):
 Nothing is downloaded. If the PSL snapshot or the dataset is missing, the run
 fails clearly and writes no output.
 
-IMPORTANT: this has NOT been run on any dataset. The candidate dataset and its
-course authorization are still unresolved (see ../data/README.md). The split
-manifests contain URLs and are written under the git-ignored results directory;
-they must never be committed.
+NOTE: this has been run to produce the prepared splits under the git-ignored
+results directory. The split manifests contain URLs, so they are written only
+under that git-ignored directory and must never be committed. Dataset provenance
+and authorization are recorded in ../data/README.md.
 """
 
 from __future__ import annotations

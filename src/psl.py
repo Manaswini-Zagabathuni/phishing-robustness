@@ -62,7 +62,7 @@ def to_idna_ascii(host: Optional[str]) -> Optional[str]:
     ASCII labels are kept as-is (already lowercased by `normalize_host`); only
     non-ASCII labels are punycode-encoded. Returns None for an invalid IDN (an
     empty label, or a non-ASCII label that cannot be encoded). This never
-    changes the original URL string — callers keep the raw host separately.
+    changes the original URL string, callers keep the raw host separately.
     No network/DNS is used.
     """
     host = normalize_host(host)

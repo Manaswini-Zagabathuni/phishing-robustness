@@ -1,4 +1,4 @@
-"""Phishing-URL detector robustness evaluation — source package.
+"""Phishing-URL detector robustness evaluation, source package.
 
 Offline and defensive only: URLs are treated as inert strings. Nothing in this
 package visits, resolves, or executes any URL or website content, and nothing

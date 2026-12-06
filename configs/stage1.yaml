@@ -1,5 +1,6 @@
-# Stage 1 configuration (example). Values here are placeholders; nothing reads
-# this file yet. Point `data_path` at a local, authorized dataset.
+# Illustrative Stage 1 configuration (example only). The active pipeline is
+# driven by configs/data_prep.yaml, baseline.yaml, and defense.yaml; this file
+# is a minimal example of the Stage 1 parameters and is not read by the code.
 
 stage: stage1
 

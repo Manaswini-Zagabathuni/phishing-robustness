@@ -1,21 +1,17 @@
-# Stage 2 — Data Preparation Plan (design only)
+# Data Preparation (design and implementation)
 
-**Status: planning milestone. This document is a design, not an implementation.**
-No datasets are downloaded, no URLs are accessed or resolved, and no code
-implements any of this yet. The recommended dataset (PhiUSIIL) is a *candidate
-pending confirmation that it is appropriate for the course* — see
-[`../data/README.md`](../data/README.md), where all unresolved license,
-coverage, and authorization questions are recorded and must not be treated as
-settled.
+**Status: implemented and run.** This document describes the data-preparation
+design; the design is implemented in `src/` (`prepare.py`, `load_data.py`,
+`split.py`, `psl.py`) and has been run to produce the prepared splits under the
+git-ignored results/ tree. The dataset is PhiUSIIL (UCI #967), selected and used
+under its CC BY 4.0 terms; provenance, license, and checksums are recorded in
+[`../data/README.md`](../data/README.md).
 
-## Milestone vs. roadmap stages
+## Scope of this document
 
-"Stage 2" is the project's **planning milestone** (dataset research +
-experimental design). It is distinct from the numbered research/implementation
-stages in the root [`../README.md`](../README.md) roadmap, which are **unchanged
-and not renumbered**. This milestone produces documentation only; the
-implementation milestones (loading, training, perturbation, reporting) come
-later and are out of scope here.
+This document covers the data-preparation design and its offline guarantees. The
+corresponding implementation lives in `src/` and is driven by
+[`../configs/data_prep.yaml`](../configs/data_prep.yaml).
 
 ## Offline guarantees (restated)
 
@@ -55,8 +51,8 @@ do not depend on input row order.
    are an error by default** (configurable to drop+count). Report the resulting
    class balance.
 4. **Deduplication.** Remove exact duplicates on the normalized URL. **HTTP and
-   HTTPS are kept distinct** — the scheme is part of the dedup key, so
-   `http://x` and `https://x` are never merged — and the raw string is left
+   HTTPS are kept distinct**, the scheme is part of the dedup key, so
+   `http://x` and `https://x` are never merged, and the raw string is left
    unchanged. Only the trivial trailing-slash and leading-`www.` collapses are
    applied; **near-duplicate detection is not implemented**. Dedupe **before**
    splitting so one URL cannot appear in two splits. Record counts removed.
@@ -67,9 +63,9 @@ do not depend on input row order.
    **no registered domain** or an **invalid IDN** are not given a false
    disjointness guarantee: they are **quarantined** (excluded from all splits)
    and counted, or the run fails, per config. All of this is string processing
-   against local files — no DNS/WHOIS.
-6. **Domain-disjoint, balance-aware split** — see the next section.
-7. **Leakage & integrity checks** — see the section after that.
+   against local files, no DNS/WHOIS.
+6. **Domain-disjoint, balance-aware split:** see the next section.
+7. **Leakage and integrity checks:** see the section after that.
 
 ## Domain-disjoint splitting method
 
@@ -86,14 +82,14 @@ impossible. A plain hash-of-domain split satisfies (a) and is deterministic, but
 proportions.** The method below instead optimizes toward (b) and (c) and then
 **reports the achieved deviations**.
 
-**Deterministic group-based assignment (proposed).**
+**Deterministic group-based assignment.**
 
 1. Build one **group per registered domain**, recording its row count and its
    per-class counts.
 2. Order the groups **deterministically**: sort by a key derived from
    `HMAC(seed, domain)` (seeded, so the order is fixed and reproducible but not
    correlated with domain text). Optionally process larger groups first to
-   reduce end-of-pass imbalance — whichever ordering is chosen is fixed and
+   reduce end-of-pass imbalance, whichever ordering is chosen is fixed and
    recorded.
 3. Compute each split's **targets**: target total size and target per-class
    counts from the configured ratios and the global class balance.
@@ -101,8 +97,8 @@ proportions.** The method below instead optimizes toward (b) and (c) and then
    largest **normalized** remaining deficit, so the size deficit (as a fraction
    of the split's size target) and the class-balance deficit (mean over classes,
    each as a fraction of the split's class target) are directly comparable and
-   weighted equally. A soft, normalized penalty discourages — but never forbids
-   — exceeding a split's size target past the configured tolerance. Ties are
+   weighted equally. A soft, normalized penalty discourages, but never forbids,
+   exceeding a split's size target past the configured tolerance. Ties are
    broken by split order, so assignment stays deterministic. This is a
    **heuristic**, not an optimizer.
 5. After assignment, **compute and record deviations**: achieved vs. target
@@ -115,11 +111,11 @@ deviations make any shortfall explicit rather than hidden.
 ## Leakage & integrity checks (must pass)
 
 A preparation run **fails loudly** (writes no split output) if any hard check
-trips. Hard checks apply to **assigned rows only** — quarantined rows are not in
+trips. Hard checks apply to **assigned rows only**, quarantined rows are not in
 any split and are reported separately:
 
 - **Group disjointness (hard):** the grouping-key sets (registered domain, or
-  canonical IP) of train, validation, and test are pairwise disjoint — **assert
+  canonical IP) of train, validation, and test are pairwise disjoint, **assert
   the intersections are empty**.
 - **No exact-URL overlap (hard):** no normalized URL appears in more than one
   split.
@@ -148,31 +144,28 @@ any split and are reported separately:
   reported** and quarantined (or fail the run), never silently grouped.
 - **Hosts with no registered domain** (single-label hosts, or a host that is
   itself a public suffix) get **no disjointness guarantee**: they are
-  quarantined and counted, or the run fails — they are not forced into a split.
+  quarantined and counted, or the run fails, they are not forced into a split.
 - **Malformed or ambiguous URLs** may not yield a host at all; these are counted
   and handled by the validation step, not guessed.
 
-All of the above are resolved as **string/data-file operations** — never by
+All of the above are resolved as **string/data-file operations**, never by
 contacting a domain or a DNS/WHOIS service.
 
 ## Configuration
 
-A proposed configuration for these steps is sketched in
-[`../configs/data_prep.yaml`](../configs/data_prep.yaml). **No code reads that
-file yet**; it records the intended parameters for review.
+The configuration for these steps lives in
+[`../configs/data_prep.yaml`](../configs/data_prep.yaml), which is read by
+`src.prepare` and records the parameters for a run.
 
-## Open decisions (not settled here)
+## Open decisions
 
-- Confirmation that a **candidate dataset is appropriate for the course**
-  (authorization), and the **explicit label mapping** for it (required; no
-  default assumed).
 - Whether to include a **benign-domain reference** (e.g. Tranco) and resolution
-  of its license.
-- Final **split ratios** and **size-deviation tolerance**.
-- Whether ungroupable rows should **quarantine** (default) or **fail** the run
-  (`on_ungroupable`), and likewise `ip_literal_policy`.
-- The **PSL snapshot** to vendor and its pinned `psl_snapshot_id` (processing
-  fails until pinned).
+  of its license (see [`../data/README.md`](../data/README.md)).
+
+The dataset and its authorization, the explicit label mapping, the split ratios
+and size-deviation tolerance, the ungroupable-row policy (`on_ungroupable`,
+`ip_literal_policy`), and the pinned PSL snapshot are all settled in the current
+implementation (see [`../configs/data_prep.yaml`](../configs/data_prep.yaml)).
 
 Resolved in the current implementation: unmapped labels error by default;
 HTTP/HTTPS kept distinct in dedup; near-duplicate detection intentionally not

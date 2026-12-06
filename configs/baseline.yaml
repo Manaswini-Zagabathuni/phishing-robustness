@@ -1,10 +1,10 @@
 # Baseline training/evaluation configuration.
 #
-# Read by `python -m src.train`. It has NOT been run: no prepared splits exist
-# yet (the dataset, authorization, label mapping, and PSL snapshot are still
-# unresolved). The pipeline is strictly offline — it downloads nothing and makes
-# no network/DNS/HTTP request. Models operate only on numeric URL-string
-# features and never see or store raw URLs.
+# Read by `python -m src.train`. It has been run on the prepared splits; the
+# baseline (raw-string) clean-data metrics are saved URL-free under the
+# git-ignored results/ tree. The pipeline is strictly offline: it downloads
+# nothing and makes no network/DNS/HTTP request. Models operate only on numeric
+# URL-string features and never see or store raw URLs.
 
 # Selection discipline: model and threshold choices are FIXED here and must NOT
 # be selected or tuned using the TEST split. The test split is for final
@@ -21,7 +21,7 @@ label_column: label
 # The defensive-normalization variant lives in configs/defense.yaml and is run
 # separately on the SAME splits with the SAME model settings, so baseline (raw)
 # and defense (normalized) results can be compared later. Normalization, when
-# enabled, is pure string canonicalization applied before featurization — it
+# enabled, is pure string canonicalization applied before featurization, it
 # never resolves/fetches/visits a URL (see docs/defense-normalization.md).
 normalization:
   enabled: false
@@ -47,7 +47,7 @@ models:
 model_params:
   # PRIMARY baseline: class_weight is NONE (unset) for both models.
   # class_weight: balanced is a POSSIBLE LATER COMPARISON, not part of the
-  # primary baseline — if run, report it as a separate, clearly labeled variant,
+  # primary baseline, if run, report it as a separate, clearly labeled variant,
   # still selected/compared on validation only (never on test).
   logistic_regression:
     max_iter: 1000

@@ -7,8 +7,8 @@ Guarantees and non-guarantees (see ../docs/stage2-data-plan.md):
   * HARD, for ASSIGNED rows only: no grouping key (registered domain, or
     canonical IP for IP-literal hosts) is split across train/val/test, and no
     exact (deduplicated) URL appears in more than one split.
-  * Rows WITHOUT a grouping key — a host with no registered domain, or an
-    invalid IDN — are NOT given a false disjointness guarantee. They are
+  * Rows WITHOUT a grouping key, a host with no registered domain, or an
+    invalid IDN, are NOT given a false disjointness guarantee. They are
     quarantined (excluded from all splits) and counted, or the run fails, per
     `on_ungroupable`.
   * TARGETS ONLY: split sizes and per-class balance are *approached* by a

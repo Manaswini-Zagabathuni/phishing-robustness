@@ -1,15 +1,15 @@
 # Ethics and Scope
 
 This project evaluates the robustness of machine-learning phishing-URL detectors
-for **defensive, educational** purposes within a course. These guardrails bind
-both the code and the people running it.
+for **defensive research** purposes. These guardrails bind both the code and the
+people running it.
 
 ## Hard rules
 
 1. **URLs are inert strings.** They are loaded from local files and manipulated
    as text only.
 2. **No network activity on URLs or hosts.** No visiting, fetching, DNS
-   resolution, ping, WHOIS, screenshotting, or any other contact — directly or
+   resolution, ping, WHOIS, screenshotting, or any other contact, directly or
    through a third-party service.
 3. **No content execution or rendering.** No downloading, opening, rendering, or
    executing of website content, scripts, or payloads.
@@ -20,7 +20,7 @@ both the code and the people running it.
 5. **Authorized data only.** Datasets are used only when we are authorized to use
    them, with provenance recorded in [`../data/README.md`](../data/README.md).
 6. **No fabricated results.** Numbers are produced only by code that was actually
-   run, and are written to the results log by that code — never edited by hand.
+   run, and are written to the results log by that code, never edited by hand.
 
 ## Rationale
 

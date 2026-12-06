@@ -3,11 +3,12 @@
 # seed, threshold, models, and model_params as the baseline, so the raw-vs-
 # normalized results are directly comparable later.
 #
-# Read by `python -m src.train`. NOT run: no splits exist yet (dataset,
-# authorization, label mapping, and PSL snapshot unresolved). Strictly offline —
-# normalization is pure string canonicalization, never resolving/fetching/
-# visiting a URL. Normalization is applied only here in the training pipeline;
-# data preparation and deduplication keep the ORIGINAL strings.
+# Read by `python -m src.train`. It has been run on the same prepared splits as
+# the baseline; the normalized clean-data metrics are saved URL-free under the
+# git-ignored results/ tree. Strictly offline: normalization is pure string
+# canonicalization, never resolving/fetching/visiting a URL. Normalization is
+# applied only here in the training pipeline; data preparation and deduplication
+# keep the ORIGINAL strings.
 
 # --- keep these in sync with configs/baseline.yaml ---
 seed: 42

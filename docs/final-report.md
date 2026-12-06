@@ -1,10 +1,12 @@
 # Evaluating the Robustness of Machine-Learning Phishing-URL Detectors
 
-**A defensive, offline course project.**
+**An independent, offline, defensive research prototype.**
+
+Manaswini Zagabathuni
 
 > **Scope note.** This report describes work that was actually run. All metrics
-> quoted here are copied from the saved, URL-free summaries under the
-> git-ignored `results/` tree (`results/20261206T004104Z/summary.json`,
+> quoted here are copied from the saved, URL-free summaries under the git-ignored
+> `results/` tree (`results/20261206T004104Z/summary.json`,
 > `baseline_metrics.json`, and `defense/baseline_metrics.json`). No raw dataset
 > URL values or sample identifiers appear anywhere in this document. The
 > robustness evaluator is **implemented but was not run**, because no authorized
@@ -15,23 +17,25 @@
 
 ## 1. Problem statement
 
-Phishing URLs are a persistent delivery vector for credential theft and malware.
-Machine-learning (ML) classifiers that score a URL *string* — without visiting
-the page — are attractive because they are fast, cheap, and deployable at the
-network edge. A recurring concern, however, is **brittleness**: a classifier may
-score very well on a held-out test set yet change its decision under small,
-meaning-preserving rewrites of the URL string (e.g. case changes, redundant path
-segments, added default ports). This project builds a reproducible, **strictly
-offline and defensive** pipeline to (a) train baseline phishing-URL classifiers
-on an authorized dataset and (b) provide the machinery to measure how stable
-their decisions are under a *user-supplied* set of URL variants — never to
-generate attacks or target live services.
+Phishing URLs are a common way to deliver credential theft and malware.
+Machine-learning (ML) classifiers that score a URL *string*, without visiting the
+page, are appealing because they are fast, cheap, and easy to deploy at the
+network edge. One recurring concern is **brittleness**. A classifier can score
+very well on a held-out test set and still change its decision when the URL
+string is rewritten in small, meaning-preserving ways, such as case changes,
+redundant path segments, or an added default port. This project builds a
+reproducible pipeline that is strictly offline and defensive. It does two things:
+(a) it trains baseline phishing-URL classifiers on an authorized dataset, and
+(b) it provides the machinery to measure how stable their decisions are under a
+*user-supplied* set of URL variants. It is not used to generate attacks or to
+target live services.
 
 Every URL is treated as an **inert string**. The code never visits, fetches,
 resolves (DNS), or executes any URL or page, and it builds no URL-evasion or
-attack tooling. These constraints are detailed in §10 and in
-[`ethics-and-scope.md`](ethics-and-scope.md), and are enforced throughout the code
-(standard-library URL parsing only; no network imports in the core modules).
+attack tooling. These constraints are detailed in Section 10 and in
+[`ethics-and-scope.md`](ethics-and-scope.md), and they are enforced throughout
+the code (standard-library URL parsing only; no network imports in the core
+modules).
 
 ## 2. Research questions
 
@@ -39,64 +43,65 @@ attack tooling. These constraints are detailed in §10 and in
   support accurate baseline classifiers (logistic regression, random forest) on
   an authorized dataset under a leakage-controlled evaluation protocol?
 - **RQ2.** Does a conservative, identity-preserving **defensive URL
-  normalization** step — applied before feature extraction — change clean-data
-  performance relative to a raw-string baseline?
+  normalization** step, applied before feature extraction, change clean-data
+  performance compared with a raw-string baseline?
 - **RQ3.** (Design/infrastructure.) Can we build an offline evaluator that
   measures decision stability on a *supplied* clean-vs-variant benchmark, with
   URL-free reporting, without ever generating variants?
 
-RQ1 and RQ2 are answered empirically below. RQ3 is answered at the level of
-**implemented, tested-by-construction infrastructure**; the empirical robustness
-question it is designed to answer remains open because no benchmark was
-supplied (see §9, §12).
+RQ1 and RQ2 are answered with measurements below. RQ3 is answered as working,
+tested infrastructure rather than as a result: the evaluator is implemented, but
+the empirical robustness question it is meant to answer is still open because no
+benchmark was supplied (see Section 9, Section 12).
 
 ## 3. Literature review
 
-Research on URL-string classification spans classic lexical-feature methods,
-deep representation learning, dataset/leakage methodology, and — most relevant
-to this project — robustness under adversarial or cosmetic perturbation. About a
-dozen works frame the design here; three are discussed in detail.
+Research on URL-string classification covers several areas: classic
+lexical-feature methods, deep representation learning, questions of dataset
+construction and leakage, and (most relevant here) robustness under adversarial
+or cosmetic perturbation. About a dozen papers informed the design of this
+project. Three are discussed in detail.
 
 ### 3.1 Papers discussed in detail
 
 **(a) Sahoo, Liu & Hoi (2017/2019), *Malicious URL Detection using Machine
-Learning: A Survey*.** This survey organizes the field by feature
-representation (lexical, host-based, content-based) and learning algorithm, and
-argues that blacklists cannot be exhaustive — newly minted URLs slip through —
-which motivates learned detectors. It is the backbone reference for this
-project's feature taxonomy: our 23 features (§6) are deliberately restricted to
-the *lexical/structural* family the survey describes as cheap, offline, and
-content-free, avoiding host- and content-based features that would require
-network access and violate the offline contract. The survey also catalogs open
-problems — concept drift, adversarial manipulation, and evaluation design —
-which map directly onto this project's robustness motivation.
+Learning: A Survey*.** This survey organizes the field by feature representation
+(lexical, host-based, content-based) and by learning algorithm. It argues that
+blacklists cannot be exhaustive, since newly registered URLs slip through, which
+is part of the motivation for learned detectors. The survey guides the feature
+choices in this project. The 23 features (Section 6) are restricted to the
+*lexical/structural* family that the survey describes as cheap, offline, and
+content-free; host- and content-based features are avoided because they would
+require network access and break the offline contract. The survey also lists
+open problems, including concept drift, adversarial manipulation, and evaluation
+design, which connect directly to the robustness question studied here.
 
 **(b) Arp, Quiring, Pendlebury, Warnecke, Pierazzi, Wressnegger, Cavallaro &
 Rieck (2022), *Dos and Don'ts of Machine Learning in Computer Security* (USENIX
-Security).** The authors review 30 top-tier security-ML papers and identify ten
-recurring *pitfalls*, several of which directly shaped this project's
-methodology. In particular, **"data snooping"** and **"spurious correlations /
-sampling bias"** warn that naive random splits leak information when multiple
-samples share an entity (here, a registered domain), inflating reported
-performance. Their recommendations justify our **domain-disjoint splitting**
-(§5): no registered domain may appear in more than one split, so a model cannot
-memorize a domain in training and be rewarded for recognizing it in test. We
-also follow their guidance to fix model/threshold choices *before* seeing test
-data and to report the protocol transparently.
+Security).** The authors review 30 security-ML papers and identify ten recurring
+*pitfalls*. Several of them shaped the methodology used here. Two are especially
+relevant: **"data snooping"** and **"spurious correlations / sampling bias."**
+Both warn that a naive random split leaks information when several samples share
+an entity (here, a registered domain), which inflates reported performance. This
+is the reason for the **domain-disjoint splitting** described in Section 5: no
+registered domain appears in more than one split, so a model cannot memorize a
+domain during training and then be rewarded for recognizing it at test time. The
+project also follows their advice to fix the model and threshold choices *before*
+looking at the test data, and to describe the protocol openly.
 
-**(c) Sabir, Babar, Gaire & Abuadbba (2022), *Reliability and Robustness
-analysis of Machine Learning based Phishing URL Detectors* (IEEE TDSC; DOI
-10.1109/TDSC.2022.3218043).** This is the project's closest motivating work. The
-authors reproduce ~50 ML phishing-URL detectors and probe them with an
-adversarial URL generator (URLBUG), reporting that many high-accuracy detectors
-degrade substantially under syntactically valid, cheaply registerable URL
-variants, and that adversarial training offers only limited improvement. Two
-lessons are inherited here: (1) **clean-data accuracy is a weak predictor of
-robustness**, which is why this report refuses to infer robustness from the
-§8 results; and (2) a robustness study needs an explicit, auditable variant
-set. Crucially, our project **does not** build an attack generator like URLBUG —
-it only *consumes* a benchmark that a user supplies — so it stays on the
-defensive side of that line while using the same evaluation vocabulary
+**(c) Sabir, Babar, Gaire & Abuadbba (2022), *Reliability and Robustness analysis
+of Machine Learning based Phishing URL Detectors* (IEEE TDSC; DOI
+10.1109/TDSC.2022.3218043).** This paper is the closest to what this project
+studies. The authors reproduce about 50 ML phishing-URL detectors and test them
+with an adversarial URL generator (URLBUG). They report that many high-accuracy
+detectors degrade a lot under syntactically valid, cheaply registerable URL
+variants, and that adversarial training helps only a little. Two lessons carry
+over to this project. First, **clean-data accuracy is a weak predictor of
+robustness**, which is why this report does not infer robustness from the Section 8
+results. Second, a robustness study needs an explicit, auditable set of variants.
+One difference is important: this project **does not** build an attack generator
+like URLBUG. It only *consumes* a benchmark that a user supplies, which keeps it
+on the defensive side while still using the same evaluation vocabulary
 (consistency, performance change, score drift).
 
 ### 3.2 Additional relevant works
@@ -105,12 +110,13 @@ defensive side of that line while using the same evaluation vocabulary
   Measurement of Phishing Attacks* (ACM WORM).** Early work establishing that
   URL structure alone carries strong phishing signal.
 - **Ma, Saul, Savage & Voelker (2009), *Beyond Blacklists: Learning to Detect
-  Malicious Web Sites from Suspicious URLs* (ACM KDD).** Canonical demonstration
-  that lexical + host features generalize beyond blacklists; a touchstone for
-  URL-feature classifiers.
+  Malicious Web Sites from Suspicious URLs* (ACM KDD).** A well-known
+  demonstration that lexical and host features generalize beyond blacklists, and
+  a standard reference for URL-feature classifiers.
 - **Blum, Wardman, Solorio & Warner (2010), *Lexical Feature Based Phishing URL
-  Detection Using Online Learning* (ACM AISec).** Shows lexical-only features are
-  competitive and cheap — the design lineage of our content-free feature set.
+  Detection Using Online Learning* (ACM AISec).** Shows that lexical-only
+  features are competitive and cheap. This is the lineage of the content-free
+  feature set used here.
 - **Verma & Dyer (2015), *On the Character of Phishing URLs: Accurate and Robust
   Statistical Learning Classifiers* (ACM CODASPY, pp. 111–122).** Studies
   character-level statistical features and explicitly discusses *robustness* of
@@ -118,23 +124,23 @@ defensive side of that line while using the same evaluation vocabulary
 - **Marchal, Saari, Singh & Asokan (2016), *Know Your Phish: Novel Techniques for
   Detecting Phishing Sites and Their Targets* (IEEE ICDCS, pp. 323–333).**
   Minimal-training, language-independent detection designed to resist adaptive
-  attacks — a robustness-aware design precedent.
+  attacks, an early example of robustness-aware design.
 - **Le, Pham, Sahoo & Hoi (2018), *URLNet: Learning a URL Representation with
   Deep Learning for Malicious URL Detection* (arXiv:1802.03162).** Character- and
-  word-level CNNs over the raw URL; included as the deep-learning alternative our
-  deliberately simple baselines are contrasted against.
+  word-level CNNs over the raw URL; included as the deep-learning alternative
+  that the simpler baselines here are compared against.
 - **Prasad & Chandra (2024), *PhiUSIIL: A diverse security profile empowered
   phishing URL detection framework based on similarity index and incremental
   learning* (Computers & Security; DOI 10.1016/j.cose.2023.103545).** The source
-  publication for the dataset used here (§4).
+  publication for the dataset used here (Section 4).
 - **Goodfellow, Shlens & Szegedy (2015), *Explaining and Harnessing Adversarial
-  Examples* (ICLR; arXiv:1412.6572).** Foundational framing of adversarial
-  perturbations; provides the general threat-model vocabulary for §4.
+  Examples* (ICLR; arXiv:1412.6572).** The standard framing of adversarial
+  perturbations; it provides the general threat-model vocabulary used in Section 4.
 - **Pierazzi, Pendlebury, Cortellazzi & Cavallaro (2020), *Intriguing Properties
   of Adversarial ML Attacks in the Problem Space* (IEEE S&P).** Distinguishes
-  feature-space from problem-space perturbations — relevant because a
-  "label-preserving URL rewrite" is a problem-space constraint our evaluator
-  assumes the benchmark supplier has honored.
+  feature-space from problem-space perturbations. This matters here because a
+  "label-preserving URL rewrite" is a problem-space constraint, one that the
+  evaluator assumes the benchmark supplier has honored.
 - **Le Pochat, Van Goethem, Tajalizadehkhoob, Korczyński & Joosen (2019),
   *Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation*
   (NDSS).** Considered as an optional benign-domain reference; not used, because
@@ -144,25 +150,26 @@ defensive side of that line while using the same evaluation vocabulary
 
 - **Asset.** An ML phishing-URL classifier that scores a URL string and emits a
   phishing probability and a class decision at a fixed threshold.
-- **Adversary goal.** Cause a *misclassification* — most dangerously, a phishing
-  URL scored as benign (a flip to benign) — by rewriting the URL string in ways
-  that **preserve the resource it points to** for a human/browser (cosmetic or
-  canonicalization-level changes), while changing the string the classifier sees.
-- **Adversary capability (assumed, not exercised here).** Produce label-
-  preserving string variants of a URL. This project does **not** model or build
-  such capability; it assumes variants arrive in a user-supplied benchmark.
+- **Adversary goal.** Cause a *misclassification*. The most dangerous case is a
+  phishing URL scored as benign (a flip to benign). The adversary does this by
+  rewriting the URL string in ways that **preserve the resource it points to**
+  for a human or browser (cosmetic or canonicalization-level changes), while
+  changing the string the classifier sees.
+- **Adversary capability (assumed, not exercised here).** Produce
+  label-preserving string variants of a URL. This project does **not** model or
+  build such capability; it assumes variants arrive in a user-supplied benchmark.
 - **Defender position.** We analyze **our own** models offline. We never probe a
-  deployed/third-party service, never generate variants, and never contact any
-  host. The defensive normalization step (§7) is a candidate mitigation that
+  deployed or third-party service, never generate variants, and never contact any
+  host. The defensive normalization step (Section 7) is a candidate mitigation that
   canonicalizes some cosmetic differences before featurization.
 - **Out of scope.** Network/host/content features, live-site interaction,
   evasion-tool construction, and any claim about real-world attacker success.
 
-This mirrors the adversarial-examples framing of Goodfellow et al. (2015) and the
-problem-space constraints of Pierazzi et al. (2020): a valid URL variant is a
-*problem-space* object subject to the real constraint that it must still resolve
-to the intended resource — a constraint our pipeline cannot verify and therefore
-attributes to the benchmark supplier.
+This follows the adversarial-examples framing of Goodfellow et al. (2015) and the
+problem-space constraints of Pierazzi et al. (2020). A valid URL variant is a
+*problem-space* object: it must still resolve to the intended resource. This
+pipeline cannot check that constraint, so it treats it as the responsibility of
+whoever supplies the benchmark.
 
 ## 5. Dataset and domain-disjoint methodology
 
@@ -172,10 +179,10 @@ attributes to the benchmark supplier.
   #967 (Prasad & Chandra, 2024), obtained from the official UCI archive and used
   under **CC BY 4.0**. Full provenance, checksums, and license are recorded in
   [`../data/README.md`](../data/README.md); the dataset itself is git-ignored.
-- **Integrity.** `data/urls.csv` SHA-256
-  `a236549c…d7d06d1c6`; 235,795 rows × 56 columns. Only the `URL` and `label`
-  columns are used — the dataset's page-derived engineered features are ignored,
-  consistent with the offline, string-only contract.
+- **Integrity.** `data/urls.csv` SHA-256 `a236549c…d7d06d1c6`; 235,795 rows ×
+  56 columns. Only the `URL` and `label` columns are used; the dataset's
+  page-derived engineered features are ignored, which is consistent with the
+  offline, string-only contract.
 - **Label polarity.** The source documents `1 = legitimate, 0 = phishing`, the
   **opposite** of this project's canonical `1 = phishing, 0 = benign`. The prep
   config inverts it explicitly (`{"0": 1, "1": 0}`), and the inversion is
@@ -189,20 +196,22 @@ attributes to the benchmark supplier.
 
 - Total rows: **235,795**; valid rows: **235,795**; malformed dropped: **0**;
   unmapped labels dropped: **0**.
-- Exact-duplicate (normalized-URL) rows removed: **1,302** → **234,493** unique.
+- Exact-duplicate (normalized-URL) rows removed: **1,302**, leaving **234,493**
+  unique.
 - Canonical class counts after dedup: **benign (0) = 134,850**, **phishing (1) =
   99,643**.
 
 ### 5.3 Grouping and domain-disjoint splitting
 
-To avoid the leakage pitfall emphasized by Arp et al. (2022), URLs are grouped by
-**registered domain** (eTLD+1 via the offline PSL), with IP-literal hosts grouped
-by **canonical IP**; hosts with no registered domain or invalid IDNA are
-**quarantined** (excluded from splits, counted, never guessed). A deterministic,
-seed-derived, **largest-group-first** greedy assignment places whole groups to
-approach both the target split sizes (70/15/15) and the global class balance,
-subject to a soft size-tolerance cap. The assignment is a heuristic — exact
-balance is **not** guaranteed because whole domains are atomic.
+To avoid the leakage pitfall highlighted by Arp et al. (2022), URLs are grouped
+by **registered domain** (eTLD+1, using the offline PSL), and IP-literal hosts
+are grouped by **canonical IP**. Hosts with no registered domain, or with invalid
+IDNA, are **quarantined**: they are excluded from the splits, counted, and never
+guessed. A deterministic, seed-derived, **largest-group-first** greedy assignment
+then places whole groups so as to approach both the target split sizes
+(70/15/15) and the global class balance, subject to a soft size-tolerance cap.
+This is a heuristic. Exact balance is **not** guaranteed, because whole domains
+are kept together and cannot be divided.
 
 - Grouping keys (groups): **197,288**; quarantined records (no registered
   domain): **693**; records assigned to splits: **233,800**.
@@ -219,24 +228,25 @@ balance is **not** guaranteed because whole domains are atomic.
 
 Global assigned phishing fraction ≈ 0.4232; per-split class deviations from the
 balance target are small (largest ≈ 127 records, in test). An earlier assignment
-order produced a badly class-skewed validation split (phishing fraction ≈ 0.495);
-switching to largest-group-first visitation reduced the validation class
+order produced a badly class-skewed validation split (phishing fraction ≈ 0.495).
+Switching to largest-group-first visitation reduced the validation class
 deviation from ≈ 2,362 records to ≈ 30 (documented in the split summary).
 
 ### 5.4 Limitations of registered-domain identification
 
-Registered-domain extraction is only as good as the pinned PSL snapshot: private
-suffixes added/removed after the snapshot date, unusual multi-label public
-suffixes, and IDNA edge cases can misgroup a host. IP-literal hosts are grouped
-by canonical IP, which merges distinct virtual hosts sharing an address. These
-are documented sources of grouping error, not correctness guarantees.
+Registered-domain extraction is only as good as the pinned PSL snapshot. Private
+suffixes added or removed after the snapshot date, unusual multi-label public
+suffixes, and IDNA edge cases can all misgroup a host. IP-literal hosts are
+grouped by canonical IP, which merges distinct virtual hosts that share an
+address. These are documented sources of grouping error, not correctness
+guarantees.
 
 ## 6. Features and models
 
 ### 6.1 Features (`FEATURE_VERSION = 1`, 23 deterministic features)
 
 Lexical/structural only, computed from the URL string via the Python standard
-library; **no PSL-derived features** enter the model, and no network/content
+library. **No PSL-derived features** enter the model, and no network or content
 features exist: `url_length, scheme_is_https, host_length, path_length,
 query_length, fragment_length, num_dots, num_hyphens, num_underscores,
 num_slashes, num_digits, num_special_chars, digit_ratio, num_host_labels,
@@ -252,15 +262,15 @@ num_query_params, num_path_segments, num_percent_encodings, longest_token_length
   **threshold = 0.5**; `seed = 42`. `class_weight=balanced` is documented only as
   a *possible later comparison*, not part of the primary baseline.
 - **Selection discipline:** models fit on the **training split only**; validation
-  is for any model/threshold inspection; **test is reported once and never used
-  for selection**.
+  is used for any model or threshold inspection; **test is reported once and never
+  used for selection**.
 
 ## 7. Normalization defense
 
 A separate config (`configs/defense.yaml`) enables a deterministic, conservative,
-**identity-preserving** normalization applied to the URL string *before*
-featurization. It is pure string folding — it never resolves, fetches, or
-visits anything — and is explicitly **not** a URL-evasion transformation.
+**identity-preserving** normalization that is applied to the URL string *before*
+featurization. It is pure string folding: it never resolves, fetches, or visits
+anything, and it is explicitly **not** a URL-evasion transformation.
 
 - **Folds ON:** lowercase scheme, lowercase host, IDNA-ASCII host, remove
   dot-segments (RFC 3986), collapse duplicate slashes, strip default port, strip
@@ -268,10 +278,10 @@ visits anything — and is explicitly **not** a URL-evasion transformation.
 - **Folds OFF (semantics-changing or risky):** strip leading `www`, strip
   trailing slash, sort query parameters, decode unreserved percent-encodings.
 
-The raw baseline (`baseline.yaml`) sets `normalization.enabled: false`; the two
-runs share the **same split, seed, and models** so they are directly comparable.
-Normalization is applied only at train/serve time — data preparation and
-deduplication preserve the original strings.
+The raw baseline (`baseline.yaml`) sets `normalization.enabled: false`. The two
+runs share the **same split, seed, and models**, so they are directly comparable.
+Normalization is applied only at train and serve time; data preparation and
+deduplication keep the original strings.
 
 **Strings changed under normalization (URL-free counts):** train **1,146 /
 163,673** (0.70%), validation **358 / 35,075** (1.02%), test **193 / 35,052**
@@ -279,8 +289,8 @@ deduplication preserve the original strings.
 
 > This defense is **experimental**. Canonicalizing the classifier's input is not
 > a guarantee that a real server would treat the original and normalized URLs
-> identically, and on clean data it is near-neutral (§8). Its value, if any,
-> would show only under perturbation — which was not evaluated.
+> identically, and on clean data it is near-neutral (Section 8). Any value it has would
+> show only under perturbation, which was not evaluated.
 
 ## 8. Results (clean data only)
 
@@ -304,66 +314,66 @@ All numbers below are the saved test-split metrics; validation is comparable
 ### 8.3 Reading the results
 
 - Both baselines reach **F1 ≈ 0.99** on clean data, with very low false-positive
-  rates (≤ ~0.15%). Random forest edges logistic regression on recall/F1; neither
-  was selected using these test numbers.
+  rates (≤ ~0.15%). Random forest is slightly ahead of logistic regression on
+  recall and F1; neither was selected using these test numbers.
 - The normalization defense is **essentially neutral on clean data**: every F1
-  delta is ≤ ~0.0003, and random-forest *validation* confusion is identical to
-  the raw run. This is expected — only ~0.5–1% of strings changed, and the folds
-  barely move the lexical features.
-- **Honest caveat.** These very high scores reflect the strong lexical
-  separability of PhiUSIIL, a known property of this dataset — **not** evidence of
-  real-world robustness. Per Sabir et al. (2022), clean-data accuracy is a weak
-  predictor of behavior under perturbation.
+  delta is ≤ ~0.0003, and the random-forest *validation* confusion is identical
+  to the raw run. This is expected, since only about 0.5–1% of strings changed
+  and the folds barely move the lexical features.
+- **Caveat.** These high scores reflect the strong lexical separability of
+  PhiUSIIL, which is a known property of this dataset. They are **not** evidence
+  of real-world robustness. As Sabir et al. (2022) show, clean-data accuracy is a
+  weak predictor of behavior under perturbation.
 
 ## 9. Robustness evaluation status
 
 The offline robustness evaluator (`src/evaluate.py`, documented in
 [`robustness-eval.md`](robustness-eval.md)) is **implemented**: it loads the
 trained artifacts, applies the matching feature/normalization pipeline, consumes
-a **user-supplied** clean-vs-variant benchmark, and reports URL-free aggregates —
-clean/variant precision/recall/F1/FPR and their change, prediction consistency
-(class-match rate and flip counts), and phishing-score drift (mean absolute and
-mean signed change). It runs in a consistency-only mode when labels are absent,
-and it **never generates, optimizes, or searches for variants**.
+a **user-supplied** clean-vs-variant benchmark, and reports URL-free aggregates.
+These include clean and variant precision, recall, F1, and FPR and their change;
+prediction consistency (class-match rate and flip counts); and phishing-score
+drift (mean absolute and mean signed change). When labels are absent it runs in a
+consistency-only mode, and it **never generates, optimizes, or searches for
+variants**.
 
-It was **not run**, because **no authorized benchmark** (`data/robustness_benchmark.csv`)
-was supplied. Therefore **no robustness metrics exist**, and this project makes
-**no claim of adversarial robustness**. Producing such results requires only that
-an authorized benchmark be placed locally (schema in `robustness-eval.md`); the
-models and pipeline are ready.
+It was **not run**, because **no authorized benchmark**
+(`data/robustness_benchmark.csv`) was supplied. Therefore **no robustness metrics
+exist**, and this project makes **no claim of adversarial robustness**. Producing
+such results requires only that an authorized benchmark be placed locally (schema
+in `robustness-eval.md`); the models and pipeline are ready.
 
 ## 10. Ethics, scope, and responsible use
 
-This is a **defensive, educational** course project. The guardrails below bind
+This is an independent, **defensive** research project. The guardrails below bind
 both the code and anyone running it; they are stated in full in
 [`ethics-and-scope.md`](ethics-and-scope.md) and were applied throughout.
 
 - **Authorization.** Only authorized data is used. The dataset (PhiUSIIL, UCI
-  #967, CC BY 4.0) was **selected by the project owner for this self-directed
-  course project and used under UCI's CC BY 4.0 terms**; **no separate instructor
+  #967, CC BY 4.0) was **selected by the author for this self-directed course
+  project and used under UCI's CC BY 4.0 terms**; **no separate instructor
   approval is claimed** (provenance and license in
   [`../data/README.md`](../data/README.md)).
 - **URLs are inert strings.** Every URL is loaded from a local file and
   manipulated as text only. The code performs **no** network activity on URLs or
-  hosts — no visiting, fetching, DNS resolution, WHOIS, ping, or screenshotting —
-  and **no** rendering or execution of page content.
+  hosts (no visiting, fetching, DNS resolution, WHOIS, ping, or screenshotting),
+  and it does **not** render or execute page content.
 - **Own models only.** Any perturbation analysis runs against *our own* models on
   authorized data. The project does not target, probe, or build techniques to
   evade deployed or third-party detectors, and it builds **no** URL-variant
   generator or other attack tooling.
 - **No fabricated results.** Every number in this report is produced by code that
   was actually run and written to the URL-free results log by that code; none is
-  hand-edited. Where an experiment was not run — robustness (§9) — the report says
-  so and claims nothing.
+  hand-edited. Where an experiment was not run, as with robustness (Section 9), the
+  report says so and claims nothing.
 - **Out of scope.** Live-site interaction or reconnaissance; generating phishing
   content or lures; tooling to bypass real anti-phishing products; and collecting
   or distributing data we are not authorized to handle.
 
-**Rationale.** Understanding a detector's weaknesses is a precondition for
+**Rationale.** Understanding a detector's weaknesses is a first step toward
 strengthening defenses. Measuring decision stability under label-preserving,
-string-level changes is a diagnostic; keeping everything offline and model-local
-ensures the work cannot function as, or be repurposed into, an operational attack
-tool.
+string-level changes is a diagnostic. Keeping everything offline and model-local
+makes sure the work cannot act as, or be turned into, an operational attack tool.
 
 ## 11. Reproducibility
 
@@ -391,23 +401,23 @@ summaries are tracked.
 - **Single dataset.** Results come from PhiUSIIL alone; its high separability may
   not transfer to other collections or to live traffic.
 - **Clean-data only.** No robustness, drift, or temporal-generalization result
-  exists; the robustness question (the project's motivation) is unanswered
+  exists; the robustness question, which motivates the project, is unanswered
   pending a benchmark.
 - **No significance testing.** Point metrics only; no confidence intervals or
   repeated-seed variance.
 - **Grouping imperfection.** Domain-disjointness is only as accurate as the PSL
-  snapshot and the IP-grouping heuristic (§5.4).
+  snapshot and the IP-grouping heuristic (Section 5.4).
 - **Defense is experimental.** Input canonicalization does not guarantee
   server-side URL equivalence and is near-neutral on clean data.
-- **Lexical features only.** By design (offline), no host/content signal is used,
-  which both bounds accuracy claims and limits the feature-space an attacker
+- **Lexical features only.** By design (offline), no host or content signal is
+  used, which both bounds accuracy claims and limits the feature-space an attacker
   would need to perturb.
 
 ## 13. Recommendations and future work
 
 1. **Supply an authorized clean-vs-variant benchmark** and run the evaluator to
    obtain the first robustness numbers (consistency, flips, score drift,
-   performance change) — the single highest-value next step.
+   performance change). This is the most important next step.
 2. **Add a temporal/holdout split** and a second dataset to test generalization
    and concept drift, following Arp et al. (2022).
 3. **Report variance** across seeds and **confidence intervals** on the headline
@@ -422,23 +432,23 @@ summaries are tracked.
 
 ## 14. Conclusion
 
-This project delivers a reproducible, strictly offline and defensive pipeline for
-phishing-URL detection, and it sets up — without overclaiming — a robustness
-evaluation. On the authorized PhiUSIIL dataset, under a leakage-controlled,
+This project provides a reproducible, strictly offline and defensive pipeline for
+phishing-URL detection, and it sets up a robustness evaluation without
+overclaiming. On the authorized PhiUSIIL dataset, under a leakage-controlled,
 **domain-disjoint** protocol, deterministic lexical/structural features with
 logistic-regression and random-forest baselines reach **F1 ≈ 0.99** on clean test
-data (RQ1), and a conservative, identity-preserving normalization step is
+data (RQ1). A conservative, identity-preserving normalization step is
 **near-neutral on clean data** (RQ2). These clean-data numbers reflect the strong
-lexical separability of this dataset and are **not** evidence of robustness.
+lexical separability of this dataset; they are **not** evidence of robustness.
 
-The offline evaluator that would answer RQ3 empirically is **implemented but was
-not run**, because no authorized clean-vs-variant benchmark was supplied;
-consequently this report makes **no robustness or adversarial-robustness claim**.
-The single highest-value next step is to supply such a benchmark and run the
-evaluator to obtain the first robustness measurements. The contribution here is
-therefore methodological and infrastructural: an honest, leakage-controlled
-baseline together with a ready, URL-free, consume-only robustness harness — with a
-clear line drawn between what was measured and what remains open.
+The offline evaluator that would answer RQ3 is **implemented but was not run**,
+because no authorized clean-vs-variant benchmark was supplied. As a result, this
+report makes **no robustness or adversarial-robustness claim**. The clearest next
+step is to supply such a benchmark and run the evaluator to obtain the first
+robustness measurements. The contribution of this project is mainly
+methodological: a leakage-controlled baseline and a ready, URL-free evaluator
+that only consumes variants, with a clear separation between what was measured and
+what is still open.
 
 ## References
 

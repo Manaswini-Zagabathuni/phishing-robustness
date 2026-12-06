@@ -1,9 +1,11 @@
 # Baseline Classifier Stage (design + implementation notes)
 
-**Status: implemented, not run.** No dataset is authorized, no PSL snapshot is
-pinned, and no prepared splits exist, so no model has been trained and **no
-results are claimed**. This corresponds to the root README roadmap's
-**Stage 2 — Baseline detector**.
+**Status: implemented and run.** The authorized dataset (PhiUSIIL, UCI #967) is
+prepared into domain-disjoint splits on a pinned PSL snapshot, and both baseline
+models are trained; clean-data metrics are saved URL-free under the git-ignored
+results/ tree. No robustness results are claimed (the robustness evaluator was
+not run, because no authorized benchmark was supplied). This corresponds to the
+root README roadmap's **Stage 2 (baseline detector)**.
 
 ## Offline / defensive guarantees
 
@@ -24,13 +26,13 @@ module's string-only `is_ip_literal`.
 
 ## Models (`src/baseline.py`)
 
-- **logistic_regression** — `StandardScaler` + `LogisticRegression` (scaling
+- **logistic_regression**, `StandardScaler` + `LogisticRegression` (scaling
   matters given the feature magnitude ranges).
-- **random_forest** — `RandomForestClassifier` with `n_jobs=1`.
+- **random_forest**, `RandomForestClassifier` with `n_jobs=1`.
 
 Both take a fixed `random_state` (seed) for determinism. For the **primary
 baseline, `class_weight` is none** for both models. `class_weight=balanced` is a
-**possible later comparison only** — not part of the primary baseline; if run,
+**possible later comparison only**, not part of the primary baseline; if run,
 it is reported as a separate, clearly labeled variant.
 
 ## Training / evaluation (`src/train.py`)
@@ -56,9 +58,10 @@ it is reported as a separate, clearly labeled variant.
   (so feature extraction needs no PSL snapshot).
 - `class_weight=balanced` is kept as a **possible later comparison only**, not
   part of the primary baseline.
-- **No model choice or threshold may be selected using test results** — use
+- **No model choice or threshold may be selected using test results**, use
   validation for any selection; test is final-reporting only.
 
-## Remaining decisions (upstream, still unresolved)
+## Upstream inputs (settled)
 
-- Dataset choice, authorization, label mapping, and the pinned PSL snapshot.
+- Dataset (PhiUSIIL, UCI #967), authorization, label mapping, and the pinned PSL
+  snapshot are all settled; see `../data/README.md` and `configs/data_prep.yaml`.

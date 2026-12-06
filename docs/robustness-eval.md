@@ -1,14 +1,14 @@
 # Robustness-Evaluation Stage
 
 **Status: implemented; no robustness results available.** The evaluator is
-implemented and its upstream inputs now exist — the dataset is prepared into
+implemented and its upstream inputs now exist, the dataset is prepared into
 domain-disjoint splits and the baseline and defense models are trained
 (`results/<run_id>/`) on a pinned PSL snapshot. However, **no authorized
 robustness benchmark has been supplied** (`data/robustness_benchmark.csv` is
 absent), so the evaluator has **not** been run and **no robustness metrics exist
 or are claimed**. Clean-data training metrics are **not** evidence of robustness
 to perturbation, and no adversarial-robustness claim is made here. This
-corresponds to the root README roadmap's **Stage 4 — metrics & reporting**
+corresponds to the root README roadmap's **Stage 4, metrics & reporting**
 applied to robustness.
 
 ## What it does
@@ -65,7 +65,7 @@ Rules:
 - **Performance change:** variant-minus-clean deltas for precision, recall, F1,
   and false-positive rate.
 - **Prediction consistency:** over (clean, variant) pairs, the fraction whose
-  predicted class matches, plus flip counts — `flip_to_phishing` (clean benign →
+  predicted class matches, plus flip counts, `flip_to_phishing` (clean benign →
   variant phishing) and `flip_to_benign` (clean phishing → variant benign).
 - **Score drift:** over the same pairs, the **mean absolute** and **mean signed**
   change in the phishing-class score (variant minus its clean sample). Aggregated
@@ -102,7 +102,7 @@ Rules:
 
 ## Remaining decisions
 
-- **Benchmark provenance/authorization** — the one remaining blocker: a local,
+- **Benchmark provenance/authorization**, the one remaining blocker: a local,
   authorized clean-vs-variant benchmark at `data/robustness_benchmark.csv` must
   be supplied before any robustness result can be produced. The dataset splits,
   trained baseline/defense models, and pinned PSL snapshot are all resolved.
