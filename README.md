@@ -24,7 +24,7 @@ URL, so that weaknesses can be understood and documented - not exploited.
 > evasion transformations. The data-prep core modules are covered by unit tests
 > on synthetic fixtures. A written **final report** and an **oral-presentation
 > outline** are **drafted** ([`docs/final-report.md`](docs/final-report.md),
-> [`docs/presentation-outline.md`](docs/presentation-outline.md)) — not yet
+> [`docs/presentation-outline.md`](docs/presentation-outline.md)) - not yet
 > submitted or presented.
 
 ## Research goal
@@ -32,7 +32,7 @@ URL, so that weaknesses can be understood and documented - not exploited.
 Measure how reliably an ML phishing-URL classifier holds its decision when a URL
 string is perturbed in label-preserving ways (e.g. cosmetic rewrites that a
 human would still read as the same link). The output is an empirical robustness
-profile of **our own trained models on authorized datasets** — a defensive
+profile of **our own trained models on authorized datasets** - a defensive
 diagnostic, not an attack toolkit.
 
 ## Scope and safety (non-negotiable)
@@ -54,18 +54,18 @@ Only **Stage 1** is scaffolded in this repository. Later stages are described so
 the plan is visible, but their directories and code are intentionally absent
 until approved.
 
-1. **Stage 1 — Data loading & URL-string features (scaffolded here).**
+1. **Stage 1 - Data loading & URL-string features (scaffolded here).**
    Load an authorized, pre-collected dataset of labeled URL strings from local
    files; validate and split it deterministically; extract lexical/structural
    features from the URL string alone (length, token counts, character classes,
    parsed components via the Python standard library). No network use.
-2. **Stage 2 — Baseline detector (planned, not built).**
+2. **Stage 2 - Baseline detector (planned, not built).**
    Train and evaluate a baseline classifier on the Stage 1 features; record
    standard metrics with fixed seeds.
-3. **Stage 3 — Offline robustness perturbations (planned, not built).**
+3. **Stage 3 - Offline robustness perturbations (planned, not built).**
    Apply label-preserving, string-level transformations to held-out URLs and
    re-evaluate *our own* model offline to measure decision stability.
-4. **Stage 4 — Metrics & reporting (planned, not built).**
+4. **Stage 4 - Metrics & reporting (planned, not built).**
    Aggregate robustness metrics and produce reproducible reports.
 
 ## Repository layout
