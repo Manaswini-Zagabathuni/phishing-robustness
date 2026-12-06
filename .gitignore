@@ -17,5 +17,8 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
+# --- Model artifacts (never commit; also mounted into Docker at run time) ---
+*.joblib
+
 # --- OS / editor cruft ---
 .DS_Store

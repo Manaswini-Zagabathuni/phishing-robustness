@@ -12,15 +12,58 @@ Git** — commit only the deterministic recipe and summary statistics (see
 > roadmap, which are unchanged. No data is downloaded and no code runs at this
 > milestone.
 
-## Authorization
+## Authorization (recorded for the dataset in use)
 
-Record, for each dataset used, that you are authorized to use it:
+- **Name / version:** PhiUSIIL Phishing URL Dataset — UCI Machine Learning
+  Repository #967 (file dated 2024-03-04).
+- **Source (dataset page, not samples):**
+  https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
+  (downloaded from the official static archive on that page:
+  `static/public/967/phiusiil+phishing+url+dataset.zip`). No mirror or
+  dataset-fetching service was used.
+- **License / terms:** Creative Commons Attribution 4.0 International (CC BY 4.0),
+  as stated on the UCI dataset page. Citation: Prasad, A. & Chandra, S. (2024),
+  *PhiUSIIL Phishing URL (Website)*, UCI ML Repository,
+  https://doi.org/10.1016/j.cose.2023.103545.
+- **Authorization basis:** Selected by the project owner for their self-directed
+  course project and used under UCI's CC BY 4.0 terms. No separate instructor
+  approval is claimed.
+- **Date obtained:** 2026-12-05.
 
-- **Name / version:**
-- **Source (citation or URL of the dataset page, not of the samples):**
-- **License / terms:**
-- **Authorization basis (course permission, public research dataset, etc.):**
-- **Date obtained:**
+### Integrity & contents (recorded, URL-free)
+
+- **Downloaded archive SHA-256:**
+  `0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a`
+  (`phiusiil+phishing+url+dataset.zip`).
+- **`data/urls.csv` SHA-256:**
+  `a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6`.
+- **Rows:** 235,795 data rows; **columns:** 56 (includes `URL` and `label`).
+- **Raw label counts:** `0` → 100,945, `1` → 134,850.
+- **Label polarity (source):** per the UCI page, **`1` = legitimate, `0` =
+  phishing** — the *opposite* of this project's canonical `1 = phishing`. The
+  prep step must map raw `0 → 1` and `1 → 0` (set `labels.mapping` accordingly).
+- **Column-name note:** the URL column is `URL` (capitalized); set
+  `input.url_column: URL` in `configs/data_prep.yaml` before preparation.
+- No URL values or sample rows are recorded here, and the file stays out of Git.
+
+### Public Suffix List snapshot (for registered-domain grouping)
+
+The offline registered-domain (eTLD+1) grouping uses a **local** Public Suffix
+List snapshot. It is git-ignored and never fetched at run time.
+
+- **Source:** https://publicsuffix.org/list/public_suffix_list.dat (the official
+  canonical URL; no mirror or VCS site was used).
+- **Local path:** `data/psl/public_suffix_list.dat` (git-ignored).
+- **VERSION (from file header):** `2026-12-05_07-17-00_UTC`.
+- **COMMIT (from file header):** `6337af6d6145cc2cc6fb0c4b85bd51c56ce552fd`.
+- **SHA-256:**
+  `52f427def95a38769d6ecae0e3c5f3fd096b2d64a980b4fce03504150b24ca38`.
+- **Size:** 349,664 bytes.
+- **Date obtained:** 2026-12-05.
+- **License:** the list is distributed under the Mozilla Public License v2.0
+  (stated in the file header).
+- **Pinned in config:** `registered_domain.psl_snapshot_id` in
+  `configs/data_prep.yaml` is set to the exact VERSION and COMMIT above.
 
 > URLs inside a dataset are inert strings. Do not visit, resolve, or execute any
 > of them (see [`../docs/ethics-and-scope.md`](../docs/ethics-and-scope.md)).

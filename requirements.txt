@@ -1,10 +1,20 @@
-# Planned Stage 1 dependencies. NOT installed or run yet.
-# Stage 1 uses only local-file I/O and the Python standard library for URL
-# parsing (urllib.parse) to stay strictly offline — no dependency here fetches
-# anything over the network at import or run time.
+# Dependencies. Nothing here fetches anything over the network at import or run
+# time; the pipeline is strictly offline.
+#
+# - PyYAML: config loading for both CLIs (src.prepare, src.train).
+# - scikit-learn: baseline classifiers + metrics (src.train, src.baseline,
+#   src.evaluate); it pulls in scipy and a compatible numpy.
+# - joblib: imported DIRECTLY to save/load model artifacts (src.train,
+#   src.serve, src.evaluate), so it is pinned explicitly rather than relied on
+#   as a transitive scikit-learn dependency (scikit-learn 1.5.2 needs >=1.2.0).
+# - numpy: not imported directly; pinned to 1.26.4 (the last 1.26 release),
+#   which supports Python 3.9 -- numpy>=2.1 requires Python >=3.10.
+# - The stdlib-only core (psl, load_data, split, features) and the unit tests
+#   need NO install.
 #
 # Versions are pinned for reproducibility; adjust to your Python if needed.
 
-numpy==2.1.3
-pandas==2.2.3
-PyYAML==6.0.2
+PyYAML==6.0.3
+scikit-learn==1.5.2
+joblib==1.4.2   # direct import for model artifacts; scikit-learn 1.5.2 needs >=1.2.0
+numpy==1.26.4   # Python 3.9-compatible pin (numpy>=2.1 requires Python >=3.10)

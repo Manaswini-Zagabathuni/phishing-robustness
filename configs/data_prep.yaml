@@ -1,24 +1,30 @@
-# Stage 2 data-preparation plan — PROPOSED PARAMETERS ONLY.
+# Data-preparation configuration.
 #
-# NO CODE READS THIS FILE YET. It records the intended configuration described
-# in ../docs/stage2-data-plan.md for review. Values are proposals, not settled
-# decisions, and nothing here downloads data, accesses URLs, or runs.
-
-milestone: stage2-planning            # planning milestone, not a roadmap stage
+# This file IS read by `python -m src.prepare` (see ../docs/stage2-data-plan.md
+# and the root README). It is now aligned with the downloaded, authorized
+# dataset (PhiUSIIL, UCI #967) and the pinned local Public Suffix List snapshot
+# (both git-ignored; see ../data/README.md), but has NOT been run yet. The
+# pipeline is strictly offline — it downloads nothing and makes no
+# network/DNS/HTTP/browser request.
 
 input:
-  # Local, authorized dataset (pending confirmation it suits the course).
-  data_path: data/urls.csv            # placeholder path; file not present/committed
-  url_column: url
+  # Local, authorized dataset: PhiUSIIL (UCI #967), git-ignored. See data/README.md.
+  data_path: data/urls.csv
+  url_column: URL                     # PhiUSIIL's URL column is capitalized
   label_column: label
 
-label_convention:
-  # Project-wide convention: 1 = phishing, 0 = benign/legitimate.
-  phishing: 1
-  benign: 0
-  # Sources using the opposite polarity are re-mapped on ingest and the
-  # re-mapping is recorded (e.g. PhiUSIIL documents 1 = legitimate).
-  remap_sources_with_inverted_labels: true
+labels:
+  # Project-wide canonical convention: 1 = phishing, 0 = benign/legitimate.
+  canonical: {phishing: 1, benign: 0}
+  # EXPLICIT mapping from the dataset's RAW label values (compared as strings)
+  # to the canonical {0,1}. REQUIRED and must be non-empty; there is NO assumed
+  # default. PhiUSIIL (UCI #967) documents label 1 = legitimate, 0 = phishing —
+  # the OPPOSITE of this project's canonical 1 = phishing — so the mapping below
+  # inverts the raw values onto the canonical convention.
+  mapping:
+    "0": 1    # raw 0 (phishing, per UCI)    -> canonical 1 (phishing)
+    "1": 0    # raw 1 (legitimate, per UCI)  -> canonical 0 (benign)
+  on_unmapped: error                  # error (default) | drop — unmapped labels
 
 validation:
   require_scheme: true
@@ -28,17 +34,24 @@ validation:
   drop_malformed: true                # dropped rows are counted and reported
 
 deduplication:
+  # HTTP and HTTPS are kept DISTINCT (the scheme is part of the dedup key).
+  # Near-duplicate detection is NOT implemented — only the trivial collapses
+  # below are applied. (The former `near_duplicate_collapse` no-op was removed.)
   exact_normalized_url: true
-  collapse_scheme_http_https: true
   collapse_trailing_slash: true
   collapse_leading_www: true
-  near_duplicate_collapse: false       # OPEN DECISION (may be too aggressive)
 
 registered_domain:
   method: public_suffix_list
   psl_snapshot_path: data/psl/public_suffix_list.dat   # vendored, not committed
-  psl_snapshot_id: UNRESOLVED          # pin and record a dated snapshot
-  ip_literal_policy: group_by_ip       # OPEN DECISION: group_by_ip | exclude
+  # Pinned to the exact snapshot downloaded from publicsuffix.org (see
+  # ../data/README.md for source, hash, and date). Processing FAILS if the
+  # local file's header VERSION/COMMIT do not match this id.
+  psl_snapshot_id: "publicsuffix.org VERSION 2026-12-05_07-17-00_UTC COMMIT 6337af6d6145cc2cc6fb0c4b85bd51c56ce552fd"
+  ip_literal_policy: group_by_canonical_ip   # group_by_canonical_ip | exclude
+  # Hosts with no registered domain, or invalid IDNs: quarantine (exclude from
+  # splits, count, write to quarantine.csv) or error (fail the run).
+  on_ungroupable: quarantine           # quarantine | error
 
 split:
   # Targets that are APPROACHED, not guaranteed (whole domains are atomic).
@@ -51,10 +64,10 @@ split:
   report_deviations: true              # achieved vs. target size and class ratios
 
 leakage_checks:
-  assert_domain_disjoint: true         # HARD: empty cross-split domain intersection
+  assert_domain_disjoint: true         # HARD: no grouping key crosses splits (assigned rows)
   assert_no_exact_url_overlap: true    # HARD
   report_host_overlap: true            # diagnostic only
-  report_near_duplicate_overlap: true  # diagnostic only
+  # (near-duplicate overlap reporting is not implemented; see deduplication)
 
 output:
   # Raw data and URL-bearing artifacts stay out of Git; only the recipe and

@@ -1,0 +1,58 @@
+# Baseline training/evaluation configuration.
+#
+# Read by `python -m src.train`. It has NOT been run: no prepared splits exist
+# yet (the dataset, authorization, label mapping, and PSL snapshot are still
+# unresolved). The pipeline is strictly offline — it downloads nothing and makes
+# no network/DNS/HTTP request. Models operate only on numeric URL-string
+# features and never see or store raw URLs.
+
+# Selection discipline: model and threshold choices are FIXED here and must NOT
+# be selected or tuned using the TEST split. The test split is for final
+# reporting only; any model selection or tuning uses the validation split.
+
+seed: 42
+threshold: 0.5                 # FIXED decision threshold; not tuned on test
+
+# Column names in the prepared split manifests (results/<run_id>/{train,validation,test}.csv).
+url_column: url                # read only to compute features; never written to reports
+label_column: label
+
+# PRIMARY BASELINE uses RAW URL strings: normalization is DISABLED here.
+# The defensive-normalization variant lives in configs/defense.yaml and is run
+# separately on the SAME splits with the SAME model settings, so baseline (raw)
+# and defense (normalized) results can be compared later. Normalization, when
+# enabled, is pure string canonicalization applied before featurization — it
+# never resolves/fetches/visits a URL (see docs/defense-normalization.md).
+normalization:
+  enabled: false
+  policy:
+    lowercase_scheme: true
+    lowercase_host: true
+    idna_ascii_host: true
+    strip_default_port: true
+    strip_fragment: true
+    remove_dot_segments: true
+    collapse_duplicate_slashes: true
+    uppercase_percent_encoding: true
+    # --- opt-in; may change server interpretation; default off ---
+    decode_unreserved_percent_encoding: false
+    sort_query_params: false
+    strip_leading_www: false
+    strip_trailing_slash: false
+
+models:
+  - logistic_regression
+  - random_forest
+
+model_params:
+  # PRIMARY baseline: class_weight is NONE (unset) for both models.
+  # class_weight: balanced is a POSSIBLE LATER COMPARISON, not part of the
+  # primary baseline — if run, report it as a separate, clearly labeled variant,
+  # still selected/compared on validation only (never on test).
+  logistic_regression:
+    max_iter: 1000
+    # class_weight: balanced     # later comparison only; not the primary baseline
+  random_forest:
+    n_estimators: 300
+    max_depth: null
+    # class_weight: balanced     # later comparison only; not the primary baseline

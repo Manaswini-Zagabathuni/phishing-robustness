@@ -5,9 +5,20 @@ detectors**. The work is strictly **offline and defensive**: it studies how a
 classifier's predictions change under small, string-level perturbations of a
 URL, so that weaknesses can be understood and documented — not exploited.
 
-> **Status:** Stage 1 scaffolding only. No models, feature extractors, or
-> perturbations are implemented yet. Code files are stubs that raise
-> `NotImplementedError`. No experiments have been run and no results exist.
+> **Status:** Offline **data preparation** and **baseline classifiers** are
+> implemented — ingestion, validation, label mapping, deduplication,
+> deterministic domain-disjoint splitting, deterministic URL-string feature
+> extraction, logistic-regression / random-forest training + evaluation, and a
+> deterministic **defensive URL-normalization** step applied before
+> featurization, and an **offline robustness evaluator** that scores trained
+> models on a user-supplied clean-vs-variant benchmark (it only consumes
+> variants; it never generates them), plus a **local-only prediction API** with
+> Docker packaging. Nothing has been **run on any real dataset** — the candidate
+> dataset, its course authorization, the label mapping, and the PSL snapshot are
+> all still unresolved — so **no models are trained and no experimental results
+> exist**. Robustness perturbations are **not** implemented (and this project
+> builds no URL evasion transformations). The data-prep core modules are covered
+> by unit tests on synthetic fixtures.
 
 ## Research goal
 
@@ -55,24 +66,180 @@ until approved.
 ```
 phishing-robustness/
 ├── README.md                 # this file
-├── .gitignore                # excludes raw datasets and generated outputs
-├── requirements.txt          # planned Stage 1 dependencies (not yet installed)
+├── .gitignore                # excludes raw datasets, outputs, model artifacts
+├── Dockerfile                # local demo API image (code + configs only)
+├── .dockerignore             # keeps data/results/artifacts out of the image
+├── requirements.txt          # PyYAML (CLI); numpy/pandas reserved for later
 ├── configs/
-│   └── stage1.yaml           # example Stage 1 run configuration
+│   ├── stage1.yaml           # example Stage 1 run configuration
+│   ├── data_prep.yaml        # data-preparation config (read by src.prepare)
+│   ├── baseline.yaml         # baseline train/eval config — raw strings (src.train)
+│   └── defense.yaml          # defense variant — normalization on (src.train)
 ├── data/
 │   └── README.md             # dataset provenance, authorization, checksums
 ├── docs/
-│   └── ethics-and-scope.md   # offline/defensive guardrails
+│   ├── ethics-and-scope.md   # offline/defensive guardrails
+│   ├── stage2-data-plan.md   # data-preparation design & limitations
+│   ├── baseline-plan.md      # baseline classifier design & defaults
+│   ├── defense-normalization.md  # defensive URL normalization policy & limits
+│   ├── robustness-eval.md    # robustness evaluator schema, metrics & limits
+│   └── demo-api.md           # local-only prediction API + Docker usage
 ├── results/
 │   └── README.md             # result-logging schema
-└── src/
-    ├── __init__.py
-    ├── load_data.py          # Stage 1 stub: load/validate/split local data
-    └── features.py           # Stage 1 stub: URL-string feature extraction
+├── src/
+│   ├── __init__.py
+│   ├── psl.py                # offline Public Suffix List + registered-domain
+│   ├── load_data.py          # ingestion, validation, label mapping, dedup
+│   ├── split.py              # deterministic domain-disjoint, balance-aware split
+│   ├── config.py             # YAML config loading
+│   ├── prepare.py            # CLI: python -m src.prepare --config ...
+│   ├── features.py           # deterministic lexical/structural URL-string features
+│   ├── normalize.py          # deterministic defensive URL-string canonicalizer
+│   ├── baseline.py           # logistic-regression & random-forest factories
+│   ├── train.py              # CLI: python -m src.train --splits-dir ... --config ...
+│   ├── evaluate.py           # CLI: robustness eval vs a supplied benchmark
+│   └── serve.py              # local-only prediction API (127.0.0.1)
+└── tests/
+    └── test_data_prep.py     # unit tests on synthetic fixtures (stdlib only)
 ```
 
-Raw datasets (`data/*`) and generated outputs (`results/*`) are **git-ignored**;
-documentation, schemas, and code are tracked.
+Raw datasets (`data/*`, including the local PSL snapshot) and generated outputs
+(`results/*`, including URL-bearing split manifests) are **git-ignored**;
+documentation, schemas, config, and code are tracked.
+
+## Data preparation (offline)
+
+Runs entirely offline — it downloads nothing and makes no network, DNS, HTTP, or
+browser request. Two **local** inputs are required and are git-ignored:
+
+- the dataset CSV (an authorized dataset you place under `data/`), and
+- a **Public Suffix List snapshot** at the path in `configs/data_prep.yaml`
+  (`registered_domain.psl_snapshot_path`). If it is missing, the run fails
+  clearly; the tool never fetches it.
+
+```bash
+python -m src.prepare --config configs/data_prep.yaml
+```
+
+### Expected input schema
+
+A CSV with a header row and at least these two columns (names are configurable
+in `data_prep.yaml` via `input.url_column` / `input.label_column`):
+
+| column  | type   | description                                             |
+|---------|--------|---------------------------------------------------------|
+| `url`   | string | the URL as text (preserved verbatim; never fetched)     |
+| `label` | string | the dataset's raw label; mapped to canonical `{0,1}` via `labels.mapping` |
+
+The project's canonical labels are **`1 = phishing`, `0 = benign`**. An
+**explicit, non-empty `labels.mapping` is required** — there is no assumed
+default — and converts each source's raw values onto that convention. **Unmapped
+label values are an error by default** (`labels.on_unmapped`, configurable to
+`drop`).
+
+### Outputs
+
+On success the command writes, under `results/<run_id>/` (git-ignored):
+a URL-free `summary.json` (counts, split sizes, target vs. achieved deviations,
+quarantine counts, leakage-check results, dataset/config SHA-256); per-split
+`train/validation/test.csv`; and, if any rows were quarantined, a
+`quarantine.csv`. All per-split and quarantine files **contain URLs** and must
+never be committed.
+
+> This command has **not** been run on any dataset; the unit tests exercise the
+> logic on synthetic fixtures only.
+
+## Baseline training & evaluation (offline)
+
+Trains and evaluates traditional baselines (logistic regression, random forest)
+on the prepared splits. URL strings are read **only** to compute the
+deterministic features in `src/features.py`; they are never written to any
+report or model artifact. Offline throughout — no network, DNS, or website
+access.
+
+```bash
+python -m src.train --splits-dir results/<run_id> --config configs/baseline.yaml
+```
+
+- **Baseline vs. defense:** the primary baseline (`configs/baseline.yaml`) uses
+  **raw** URL strings (`normalization.enabled: false`). The **defense variant**
+  (`configs/defense.yaml`) enables conservative, identity-preserving
+  normalization (`src/normalize.py`) before featurization — pure string folding,
+  never resolving or fetching. Run both on the **same** `--splits-dir` with the
+  same seed/models to compare later, giving the defense run a separate
+  `--output-dir` (e.g. `results/<run_id>/defense`, still git-ignored) so it does
+  not overwrite the raw baseline's artifacts or `baseline_metrics.json`.
+  Semantics-changing folds stay off; data
+  prep/dedup keep the original strings; the summary records only *counts* of
+  strings changed (no URLs). See [docs/defense-normalization.md](docs/defense-normalization.md).
+- **Fits on the training split only**; validation and test are evaluated, not
+  fitted.
+- **Primary baseline defaults are fixed:** `class_weight` none for both models,
+  decision **threshold 0.5**, and the current feature set / `FEATURE_VERSION`
+  (no PSL-derived features). `class_weight=balanced` is only a possible later
+  comparison. **Model and threshold choices must never be selected using test
+  results** — selection uses validation; test is for final reporting only.
+- Reports, per model, on validation and test: **precision, recall, F1, ROC-AUC,
+  false-positive rate**, plus **training time** and **per-sample prediction
+  latency**.
+- Writes under `results/<run_id>/` (git-ignored): a **URL-free**
+  `baseline_metrics.json` and fitted model artifacts in `models/`. No raw URLs
+  appear in any output.
+
+> Not run: no prepared splits exist yet (dataset/authorization/label-mapping/PSL
+> still unresolved), so no model is trained and no metrics are produced.
+
+## Robustness evaluation (offline)
+
+Evaluates locally-trained models against a **user-supplied** benchmark that
+pairs each clean URL with its variant(s). It **only consumes** supplied variants
+— it never generates, optimizes, or searches for them — and treats URLs as inert
+strings (no network).
+
+```bash
+python -m src.evaluate --benchmark <benchmark.csv> \
+  --models-dir results/<run_id>/models --config configs/baseline.yaml
+```
+
+- Pass the **same config the models were trained with** so the input pipeline
+  (features + normalization) matches.
+- Reports, per model: precision / recall / F1 / FPR on the clean and variant
+  sets, their **change**, and **prediction consistency** (class-match rate +
+  flip counts) between clean and variants.
+- Writes a **URL-free** `robustness_eval.json` under `results/` (git-ignored) —
+  no URLs or sample IDs. See [docs/robustness-eval.md](docs/robustness-eval.md).
+
+> Not run: no benchmark, trained models, or pinned PSL snapshot exist yet, so no
+> evaluation is performed and no results are produced.
+
+## Local demo API (offline)
+
+A minimal **local-only** HTTP server that returns a loaded model's prediction +
+phishing score for a submitted URL string. The URL is an **inert string** (never
+resolved/fetched/visited) and is **never logged or persisted**; the server makes
+no network request and **always binds 127.0.0.1** (loopback only — no host
+override; one model per process). The model artifact is
+loaded from a **user-supplied read-only path** — if it's missing the server
+**fails clearly** instead of returning placeholder predictions.
+
+```bash
+python -m src.serve --model /abs/path/to/model.joblib --config configs/baseline.yaml
+curl -s http://127.0.0.1:8000/predict -H 'Content-Type: application/json' \
+  -d '{"url": "http://example.invalid/login"}'
+```
+
+Docker (image holds code + configs only; artifact mounted read-only, port
+published to loopback only):
+
+```bash
+docker build -t phishing-robustness-demo .
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -v /abs/path/model.joblib:/model/model.joblib:ro \
+  -e MODEL_PATH=/model/model.joblib phishing-robustness-demo
+```
+
+See [docs/demo-api.md](docs/demo-api.md). No artifact exists yet, so there is
+nothing to serve.
 
 ## Setup (planned — not yet executed)
 
